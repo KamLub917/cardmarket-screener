@@ -2,6 +2,11 @@ const $ = (id) => document.getElementById(id);
 
 const CC_BASE = 'https://raw.githubusercontent.com/cardcorpus/pokemon-card-dataset/main/v1';
 const WATCH_KEY = 'cm_restore_watchlist_v2';
+const WATCH_V1_KEY = 'cm_restore_watchlist_v1';
+const FILTER_KEY = 'cm_screener_filters_v1';
+const IDB_NAME = 'cm_screener_db';
+const IDB_STORE = 'kv';
+const IDB_BUNDLE_KEY = 'catalog_bundle_v1';
 const COND_MAP = {
   '1': { code: 'MT', label: 'Mint' },
   '2': { code: 'NM', label: 'Near Mint' },
@@ -24,8 +29,122 @@ const state = {
   watchlist: [],
   activeCard: null,
   parsedBuckets: {},
+  storageWarned: false,
   fetchTimer: null,
 };
+
+function notify(title, msg = '', opts = {}) {
+  const host = $('toastHost');
+  if (!host) return;
+  const type = opts.type || 'info';
+  const duration = opts.duration !== undefined ? opts.duration : (type === 'err' ? 0 : 4200);
+  if (opts.key) {
+    const prev = host.querySelector(`[data-tkey="${CSS.escape(opts.key)}"]`);
+    if (prev) prev.remove();
+  }
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  if (opts.key) el.dataset.tkey = opts.key;
+  el.innerHTML = `
+    <span class="toast-dot"></span>
+    <div class="toast-body">
+      <div class="toast-title">${escHtml(title)}</div>
+      ${msg ? `<div class="toast-msg">${escHtml(msg)}</div>` : ''}
+    </div>
+    <div class="toast-acts">
+      ${opts.actionLabel ? `<button type="button" class="toast-btn">${escHtml(opts.actionLabel)}</button>` : ''}
+      <button type="button" class="toast-close" aria-label="Dismiss">&times;</button>
+    </div>
+  `;
+  const close = () => { if (el.parentNode) el.remove(); };
+  el.querySelector('.toast-close').onclick = close;
+  if (opts.actionLabel && typeof opts.onAction === 'function') {
+    el.querySelector('.toast-btn').onclick = () => { close(); opts.onAction(); };
+  }
+  host.appendChild(el);
+  while (host.children.length > 4) host.firstElementChild.remove();
+  if (duration > 0) setTimeout(close, duration);
+}
+
+function safeStorageGet(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch (e) {
+    return null;
+  }
+}
+
+function safeStorageSet(key, val) {
+  try {
+    localStorage.setItem(key, val);
+    return true;
+  } catch (e) {
+    if (!state.storageWarned) {
+      state.storageWarned = true;
+      notify('Storage restricted', 'Private browsing/quota blocked localStorage; changes stay in memory this session.', { type: 'warn', key: 'storage' });
+    }
+    return false;
+  }
+}
+
+function openCacheDb() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB unavailable'));
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+        req.result.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('IndexedDB open error'));
+  });
+}
+
+async function idbGetBundle() {
+  try {
+    const db = await openCacheDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const r = tx.objectStore(IDB_STORE).get(IDB_BUNDLE_KEY);
+      r.onsuccess = () => resolve(r.result || null);
+      r.onerror = () => resolve(null);
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
+async function idbSaveBundle(bundle) {
+  try {
+    const db = await openCacheDb();
+    await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(bundle, IDB_BUNDLE_KEY);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+  } catch (e) {}
+}
+
+async function fetchJsonWithRetry(url, { tries = 3, timeoutMs = 15000 } = {}) {
+  let lastErr = null;
+  for (let i = 0; i < tries; i++) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+      if (!res.ok) throw new Error(`HTTP ${res.status} on ${url.split('?')[0]}`);
+      return await res.json();
+    } catch (err) {
+      lastErr = err && err.name === 'AbortError' ? new Error(`Request timeout (${Math.round(timeoutMs / 1000)}s)`) : err;
+      if (i + 1 < tries) await new Promise((r) => setTimeout(r, 600 * (i + 1)));
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+  throw lastErr || new Error('Network request failed');
+}
 
 function getCondInfo(elId, fallbackVal) {
   const val = $(elId)?.value || fallbackVal;
@@ -93,88 +212,121 @@ function scheduleQuery(delay = 80) {
   state.fetchTimer = setTimeout(runQuery, delay);
 }
 
+function applyCatalogBundle(meta, exps, packed) {
+  if (!packed || !Array.isArray(packed.rows) || !packed.rows.length || !Array.isArray(exps)) {
+    throw new Error('Catalog data invalid or empty');
+  }
+  const sets = packed.sets || [];
+  const rows = packed.rows;
+  const unpacked = new Array(rows.length);
+  for (let i = 0; i < rows.length; i++) {
+    const a = rows[i];
+    const s = sets[a[2]] || [];
+    unpacked[i] = {
+      id: a[0],
+      name: a[1],
+      nameLow: String(a[1] || '').toLowerCase(),
+      eid: s[0] ?? -1,
+      setId: s[1] || '',
+      set: s[2] || '',
+      setLow: String(s[2] || '').toLowerCase(),
+      era: s[3] || '',
+      cat: s[4] || 'other',
+      year: s[5],
+      date: s[6] || '',
+      mapped: s[7] ? 1 : 0,
+      ccId: a[3] || '',
+      low: a[4],
+      trend: a[5],
+      avg: a[6],
+      avg7: a[7],
+      avg30: a[8],
+      lowH: a[9],
+      trendH: a[10],
+      avgH: a[11],
+      avg7H: a[12],
+      avg30H: a[13],
+    };
+  }
+
+  state.meta = meta || {};
+  state.expansions = exps;
+  state.catalog = unpacked;
+
+  const minY = state.meta.minYear || 1995;
+  const maxY = state.meta.maxYear || 2026;
+  $('yearMin').min = minY; $('yearMin').max = maxY;
+  $('yearMax').min = minY; $('yearMax').max = maxY;
+  $('yearMinNum').min = minY; $('yearMinNum').max = maxY;
+  $('yearMaxNum').min = minY; $('yearMaxNum').max = maxY;
+  if (parseInt($('yearMin').value, 10) < minY) {
+    $('yearMin').value = minY;
+    $('yearMinNum').value = minY;
+  }
+  refreshAllSliders();
+
+  const pgTime = (state.meta.priceGuideCreatedAt || '').slice(0, 16).replace('T', ' ');
+  $('syncInfo').textContent = `${(state.meta.totalRecords || unpacked.length).toLocaleString()} singles · ${state.meta.totalExpansions || exps.length} sets · ${pgTime || 'ready'}`;
+
+  renderCatalogChips();
+  renderExpansions();
+  runQuery();
+}
+
 async function bootData(bust = false) {
   const banner = $('syncBanner');
   banner.classList.remove('hidden');
   $('syncBar').style.width = '20%';
-  $('syncMsg').textContent = 'Downloading Cardmarket catalog...';
+  $('syncMsg').textContent = bust ? 'Reloading Cardmarket catalog...' : 'Downloading Cardmarket catalog...';
 
   const q = bust ? `?t=${Date.now()}` : '';
   try {
-    const [metaRes, expRes, catRes] = await Promise.all([
-      fetch(`./data/meta.json${q}`),
-      fetch(`./data/expansions.json${q}`),
-      fetch(`./data/catalog.min.json${q}`),
+    const [meta, exps, packed] = await Promise.all([
+      fetchJsonWithRetry(`./data/meta.json${q}`, { tries: 3, timeoutMs: 10000 }),
+      fetchJsonWithRetry(`./data/expansions.json${q}`, { tries: 3, timeoutMs: 12000 }),
+      fetchJsonWithRetry(`./data/catalog.min.json${q}`, { tries: 3, timeoutMs: 25000 }),
     ]);
-    if (!metaRes.ok || !expRes.ok || !catRes.ok) {
-      throw new Error(`HTTP ${metaRes.status}/${expRes.status}/${catRes.status}`);
-    }
-    $('syncBar').style.width = '75%';
+    $('syncBar').style.width = '78%';
     $('syncMsg').textContent = 'Indexing cards & expansions...';
 
-    const meta = await metaRes.json();
-    const exps = await expRes.json();
-    const packed = await catRes.json();
-
-    const sets = packed.sets || [];
-    const rows = packed.rows || [];
-    const unpacked = new Array(rows.length);
-    for (let i = 0; i < rows.length; i++) {
-      const a = rows[i];
-      const s = sets[a[2]] || [];
-      unpacked[i] = {
-        id: a[0],
-        name: a[1],
-        nameLow: String(a[1] || '').toLowerCase(),
-        eid: s[0] ?? -1,
-        setId: s[1] || '',
-        set: s[2] || '',
-        setLow: String(s[2] || '').toLowerCase(),
-        era: s[3] || '',
-        cat: s[4] || 'other',
-        year: s[5],
-        date: s[6] || '',
-        mapped: s[7] ? 1 : 0,
-        ccId: a[3] || '',
-        low: a[4],
-        trend: a[5],
-        avg: a[6],
-        avg7: a[7],
-        avg30: a[8],
-        lowH: a[9],
-        trendH: a[10],
-        avgH: a[11],
-        avg7H: a[12],
-        avg30H: a[13],
-      };
-    }
-
-    state.meta = meta;
-    state.expansions = exps;
-    state.catalog = unpacked;
-
-    const minY = meta.minYear || 1995;
-    const maxY = meta.maxYear || 2026;
-    $('yearMin').min = minY; $('yearMin').max = maxY;
-    $('yearMax').min = minY; $('yearMax').max = maxY;
-    $('yearMinNum').min = minY; $('yearMinNum').max = maxY;
-    $('yearMaxNum').min = minY; $('yearMaxNum').max = maxY;
-    if (parseInt($('yearMin').value, 10) < minY) {
-      $('yearMin').value = minY;
-      $('yearMinNum').value = minY;
-    }
-    refreshAllSliders();
-
-    const pgTime = (meta.priceGuideCreatedAt || '').slice(0, 16).replace('T', ' ');
-    $('syncInfo').textContent = `${(meta.totalRecords || unpacked.length).toLocaleString()} singles · ${meta.totalExpansions || exps.length} sets · ${pgTime || 'ready'}`;
-
-    renderCatalogChips();
-    renderExpansions();
+    applyCatalogBundle(meta, exps, packed);
+    idbSaveBundle({ meta, exps, packed, savedAt: Date.now() });
     banner.classList.add('hidden');
-    runQuery();
+
+    if (bust) {
+      notify('Catalog reloaded', `${state.catalog.length.toLocaleString()} singles updated.`, { type: 'ok', key: 'boot' });
+    } else {
+      notify('Catalog ready', `${state.catalog.length.toLocaleString()} singles loaded.`, { type: 'ok', duration: 2800, key: 'boot' });
+    }
   } catch (err) {
+    const cached = await idbGetBundle();
+    if (cached && cached.packed && Array.isArray(cached.packed.rows) && cached.packed.rows.length) {
+      try {
+        applyCatalogBundle(cached.meta, cached.exps, cached.packed);
+        banner.classList.add('hidden');
+        const pgTime = (cached.meta?.priceGuideCreatedAt || '').slice(0, 16).replace('T', ' ');
+        notify('Network failed — offline cache loaded', `${err.message}. Using snapshot ${pgTime || 'cached'}.`, {
+          type: 'warn',
+          duration: 0,
+          key: 'boot',
+          actionLabel: 'Retry',
+          onAction: () => bootData(true),
+        });
+        return;
+      } catch (cacheErr) {}
+    }
+
     $('syncBar').style.width = '100%';
     $('syncMsg').textContent = `Load error: ${err.message}`;
+    $('cardsBody').innerHTML = `<tr><td colspan="9" class="empty">Failed to load catalog (${escHtml(err.message)}). <button type="button" class="cond-link verify-btn" id="btnRetryLoad">Retry</button></td></tr>`;
+    const rbtn = $('btnRetryLoad');
+    if (rbtn) rbtn.onclick = () => bootData(true);
+    notify('Catalog load failed', err.message, {
+      type: 'err',
+      key: 'boot',
+      actionLabel: 'Retry',
+      onAction: () => bootData(true),
+    });
   }
 }
 
@@ -422,7 +574,14 @@ function updateKpis() {
 function renderCardsTable() {
   const tbody = $('cardsBody');
   if (!state.items.length) {
-    tbody.innerHTML = '<tr><td colspan="9" class="empty">No cards match these sliders.</td></tr>';
+    const yMin = parseInt($('yearMinNum').value || '1995', 10);
+    const yMax = parseInt($('yearMaxNum').value || '2030', 10);
+    const lMin = parseFloat($('minLowNum').value || '0') || 0;
+    const lMax = parseFloat($('maxLowNum').value || '10000') || 10000;
+    const hint = (yMin > yMax) ? 'Year Min is greater than Year Max. ' : (lMin > lMax ? 'Buy Min exceeds Buy Max. ' : '');
+    tbody.innerHTML = `<tr><td colspan="9" class="empty">${escHtml(hint)}No cards match these sliders. <button type="button" class="cond-link verify-btn" id="btnResetInline">Reset Filters</button></td></tr>`;
+    const rbtn = $('btnResetInline');
+    if (rbtn) rbtn.onclick = resetFilters;
     return;
   }
 
@@ -519,11 +678,8 @@ async function openDrawer(card) {
     try {
       let setData = state.setDetailsCache.get(card.setId);
       if (!setData) {
-        const res = await fetch(`${CC_BASE}/sets/${card.setId}.json`);
-        if (res.ok) {
-          setData = await res.json();
-          state.setDetailsCache.set(card.setId, setData);
-        }
+        setData = await fetchJsonWithRetry(`${CC_BASE}/sets/${card.setId}.json`, { tries: 2, timeoutMs: 8000 });
+        state.setDetailsCache.set(card.setId, setData);
       }
       if (setData && Array.isArray(setData.cards)) {
         let cinfo = card.ccId ? setData.cards.find((x) => String(x.id || '') === String(card.ccId)) : null;
@@ -546,15 +702,24 @@ async function openDrawer(card) {
           }
           const picId = cinfo.picture?.front?.image || cinfo.picture?.image || (typeof cinfo.picture === 'string' ? cinfo.picture : null);
           if (picId) {
-            $('dImg').src = `https://img.cardcorpus.com/s1/480/${picId}.avif`;
-            $('dImg').onload = () => {
-              $('dImg').classList.remove('hidden');
-              $('dNoImg').classList.add('hidden');
+            const img = $('dImg');
+            img.onload = () => {
+              if (state.activeCard && state.activeCard.id === card.id) {
+                img.classList.remove('hidden');
+                $('dNoImg').classList.add('hidden');
+              }
             };
+            img.onerror = () => {
+              img.classList.add('hidden');
+              $('dNoImg').classList.remove('hidden');
+            };
+            img.src = `https://img.cardcorpus.com/s1/480/${picId}.avif`;
           }
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      notify('Art lookup unavailable', `${e.message}. Metrics and Cardmarket links still work.`, { type: 'warn', duration: 3500, key: 'art' });
+    }
   }
 }
 
@@ -677,7 +842,10 @@ function parseCardmarketOffersLocal(rawText) {
 
 function parsePastedOffers() {
   const text = $('pasteOffers').value.trim();
-  if (!text) return;
+  if (!text) {
+    notify('Nothing to extract', 'Paste Cardmarket offers text or HTML first.', { type: 'warn', key: 'parse' });
+    return;
+  }
   const data = parseCardmarketOffersLocal(text);
   const low = data.lowest || {};
   const cnt = data.counts || {};
@@ -694,27 +862,38 @@ function parsePastedOffers() {
   $('cCondBadges').innerHTML = badges
     .map((k) => `<span class="var-pill">${k}: ${fmtEur(low[k])} (${cnt[k]})</span>`)
     .join('');
-  $('parseStatus').textContent = badges.length
-    ? `Extracted ${badges.length} states (${buyInfo.code}/${sellInfo.code} applied)`
-    : 'No condition + € prices detected';
+  if (badges.length) {
+    const summary = `Extracted ${badges.length} states (${buyInfo.code}/${sellInfo.code} applied)`;
+    $('parseStatus').textContent = summary;
+    notify('Condition prices extracted', badges.map((k) => `${k} ${fmtEur(low[k])}`).join(' · '), { type: 'ok', duration: 3200, key: 'parse' });
+  } else {
+    $('parseStatus').textContent = 'No condition + € prices detected';
+    notify('Extraction failed', 'No Cardmarket conditions (GD/EX/NM/etc.) + € prices found in pasted text.', { type: 'err', duration: 5000, key: 'parse' });
+  }
 }
 
 function loadWatchlist() {
   try {
-    const raw = localStorage.getItem(WATCH_KEY);
-    state.watchlist = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(state.watchlist)) state.watchlist = [];
+    let raw = safeStorageGet(WATCH_KEY);
+    if (!raw) raw = safeStorageGet(WATCH_V1_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    state.watchlist = Array.isArray(parsed) ? parsed.map((w) => {
+      if (w.buyPrice !== undefined) return w;
+      const bp = w.gdPrice ?? 0;
+      const sp = w.nmPrice ?? w.exPrice ?? 0;
+      const pr = w.profitNm ?? w.profitEx ?? null;
+      return { id: w.id, name: w.name, set: w.set, year: w.year, buyCond: 'GD', sellCond: w.nmPrice ? 'NM' : 'EX', buyPrice: bp, sellPrice: sp, profit: pr, roi: null, notes: w.notes || '' };
+    }) : [];
   } catch (e) {
     state.watchlist = [];
+    notify('Watchlist load error', 'Stored watchlist JSON was invalid and reset.', { type: 'err', key: 'watch' });
   }
   $('watchCountBadge').textContent = state.watchlist.length;
   renderWatchlist();
 }
 
 function persistWatchlist() {
-  try {
-    localStorage.setItem(WATCH_KEY, JSON.stringify(state.watchlist));
-  } catch (e) {}
+  safeStorageSet(WATCH_KEY, JSON.stringify(state.watchlist));
   $('watchCountBadge').textContent = state.watchlist.length;
   renderWatchlist();
 }
@@ -750,6 +929,7 @@ function renderWatchlist() {
     tr.querySelector('[data-del]').onclick = () => {
       state.watchlist = state.watchlist.filter((x) => x.id !== w.id);
       persistWatchlist();
+      notify('Removed from Watchlist', splitCardName(w.name).base, { type: 'info', duration: 2500, key: 'watch' });
     };
     tbody.appendChild(tr);
   }
@@ -758,15 +938,19 @@ function renderWatchlist() {
 function saveWatch() {
   const c = state.activeCard;
   if (!c) return;
-  const buy = parseFloat($('cBuy').value) || 0;
-  const sell = parseFloat($('cSell').value) || 0;
+  const buy = parseFloat($('cBuy').value);
+  const sell = parseFloat($('cSell').value);
+  if (Number.isNaN(buy) || Number.isNaN(sell) || buy <= 0 || sell <= 0) {
+    notify('Invalid Buy / Sell price', 'Enter positive Buy and Sell prices before saving.', { type: 'err', key: 'save' });
+    return;
+  }
   const fee = parseFloat($('feePct').value) || 0;
   const extra = parseFloat($('extraCost').value) || 0;
   const buyInfo = getCondInfo('buyCond', '4');
   const sellInfo = getCondInfo('sellCond', '2');
   const cost = buy + extra;
-  const profit = sell > 0 && buy > 0 ? Number((sell * (1 - fee / 100) - cost).toFixed(2)) : null;
-  const roi = profit !== null && cost > 0 ? Number(((profit / cost) * 100).toFixed(1)) : null;
+  const profit = Number((sell * (1 - fee / 100) - cost).toFixed(2));
+  const roi = cost > 0 ? Number(((profit / cost) * 100).toFixed(1)) : null;
   const payload = {
     id: c.id,
     name: c.name,
@@ -783,10 +967,14 @@ function saveWatch() {
   state.watchlist = [payload, ...state.watchlist.filter((x) => x.id !== c.id)];
   persistWatchlist();
   $('drawerBackdrop').classList.add('hidden');
+  notify('Saved to Watchlist', `${splitCardName(c.name).base} (${buyInfo.code} → ${sellInfo.code}: ${profit >= 0 ? '+' : ''}${fmtEur(profit)})`, { type: 'ok', key: 'save' });
 }
 
 function exportCsv() {
-  if (!state.watchlist.length) return;
+  if (!state.watchlist.length) {
+    notify('Watchlist empty', 'Save at least one verified flip before exporting.', { type: 'warn', key: 'csv' });
+    return;
+  }
   const cols = ['id', 'name', 'set', 'year', 'buyCond', 'buyPrice', 'sellCond', 'sellPrice', 'profit', 'roi', 'notes'];
   const lines = [cols.join(',')];
   for (const w of state.watchlist) {
@@ -797,6 +985,112 @@ function exportCsv() {
   a.href = URL.createObjectURL(blob);
   a.download = 'cardmarket_verified_flips.csv';
   a.click();
+  notify('CSV exported', `${state.watchlist.length} verified flip(s) downloaded.`, { type: 'ok', duration: 2800, key: 'csv' });
+}
+
+function saveFilters() {
+  const obj = {
+    yearMin: $('yearMinNum').value,
+    yearMax: $('yearMaxNum').value,
+    minProfit: $('minProfitNum').value,
+    minRoi: $('minRoiNum').value,
+    minLow: $('minLowNum').value,
+    maxLow: $('maxLowNum').value,
+    minTrend: $('minTrendNum').value,
+    feePct: $('feePct').value,
+    extraCost: $('extraCost').value,
+    resaleMode: $('resaleMode').value,
+    variantMode: $('variantMode').value,
+    buyCond: $('buyCond').value,
+    sellCond: $('sellCond').value,
+    excludeOutliers: $('excludeOutliers').checked,
+    onlyLiquid: $('onlyLiquid').checked,
+    englishOnlyLinks: $('englishOnlyLinks').checked,
+    includeUnmapped: $('includeUnmapped').checked,
+    sortBy: $('sortBy').value,
+    sortDir: $('sortDir').value,
+    pageLimit: $('pageLimit').value,
+    catalogs: Array.from(state.selectedCatalogs),
+  };
+  safeStorageSet(FILTER_KEY, JSON.stringify(obj));
+}
+
+function restoreFilters() {
+  try {
+    const raw = safeStorageGet(FILTER_KEY);
+    if (!raw) return;
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== 'object') return;
+    const pairs = [
+      ['yearMin', 'yearMinNum', obj.yearMin],
+      ['yearMax', 'yearMaxNum', obj.yearMax],
+      ['minProfit', 'minProfitNum', obj.minProfit],
+      ['minRoi', 'minRoiNum', obj.minRoi],
+      ['minLow', 'minLowNum', obj.minLow],
+      ['maxLow', 'maxLowNum', obj.maxLow],
+      ['minTrend', 'minTrendNum', obj.minTrend],
+    ];
+    for (const [rid, nid, val] of pairs) {
+      if (val != null && val !== '') { $(rid).value = val; $(nid).value = val; }
+    }
+    if (obj.feePct != null) $('feePct').value = obj.feePct;
+    if (obj.extraCost != null) $('extraCost').value = obj.extraCost;
+    if (obj.resaleMode) $('resaleMode').value = obj.resaleMode;
+    if (obj.variantMode) {
+      $('variantMode').value = obj.variantMode;
+      document.querySelectorAll('#variantSeg .seg-btn').forEach((x) => {
+        x.classList.toggle('active', x.dataset.val === obj.variantMode);
+      });
+    }
+    if (obj.buyCond) $('buyCond').value = obj.buyCond;
+    if (obj.sellCond) $('sellCond').value = obj.sellCond;
+    if (typeof obj.excludeOutliers === 'boolean') $('excludeOutliers').checked = obj.excludeOutliers;
+    if (typeof obj.onlyLiquid === 'boolean') $('onlyLiquid').checked = obj.onlyLiquid;
+    if (typeof obj.englishOnlyLinks === 'boolean') $('englishOnlyLinks').checked = obj.englishOnlyLinks;
+    if (typeof obj.includeUnmapped === 'boolean') $('includeUnmapped').checked = obj.includeUnmapped;
+    if (obj.sortBy) $('sortBy').value = obj.sortBy;
+    if (obj.sortDir) $('sortDir').value = obj.sortDir;
+    if (obj.pageLimit) $('pageLimit').value = obj.pageLimit;
+    if (Array.isArray(obj.catalogs)) state.selectedCatalogs = new Set(obj.catalogs);
+    refreshAllSliders();
+  } catch (e) {}
+}
+
+function resetFilters() {
+  const defaults = [
+    ['yearMin', 'yearMinNum', '1995'],
+    ['yearMax', 'yearMaxNum', '2010'],
+    ['minProfit', 'minProfitNum', '10'],
+    ['minRoi', 'minRoiNum', '35'],
+    ['minLow', 'minLowNum', '2'],
+    ['maxLow', 'maxLowNum', '200'],
+    ['minTrend', 'minTrendNum', '15'],
+  ];
+  for (const [rid, nid, v] of defaults) { $(rid).value = v; $(nid).value = v; }
+  $('feePct').value = '5.0';
+  $('extraCost').value = '2.5';
+  $('resaleMode').value = 'conservative';
+  $('variantMode').value = 'standard';
+  document.querySelectorAll('#variantSeg .seg-btn').forEach((x) => x.classList.toggle('active', x.dataset.val === 'standard'));
+  $('buyCond').value = '4';
+  $('sellCond').value = '2';
+  $('excludeOutliers').checked = true;
+  $('onlyLiquid').checked = true;
+  $('englishOnlyLinks').checked = true;
+  $('includeUnmapped').checked = false;
+  $('cardSearch').value = '';
+  $('expSearch').value = '';
+  $('sortBy').value = 'profit';
+  $('sortDir').value = 'desc';
+  $('pageLimit').value = '200';
+  state.selectedCatalogs = new Set(['english']);
+  state.selectedExpIds.clear();
+  refreshAllSliders();
+  renderCatalogChips();
+  renderExpansions();
+  saveFilters();
+  runQuery();
+  notify('Filters reset', 'Restored default era and profit sliders.', { type: 'info', duration: 2500, key: 'reset' });
 }
 
 function toggleMobileFilters(open) {
@@ -806,6 +1100,20 @@ function toggleMobileFilters(open) {
 }
 
 function init() {
+  window.addEventListener('error', (ev) => {
+    notify('Runtime error', ev.message || 'Unexpected script failure.', { type: 'err', key: 'runtime' });
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    const msg = ev.reason?.message || String(ev.reason || 'Async operation failed');
+    notify('Request failed', msg, { type: 'err', key: 'promise' });
+  });
+  window.addEventListener('offline', () => {
+    notify('Offline', 'Using cached data; Cardmarket external links need internet.', { type: 'warn', key: 'net' });
+  });
+  window.addEventListener('online', () => {
+    notify('Back online', 'Network connection restored.', { type: 'ok', duration: 2500, key: 'net' });
+  });
+
   bindSliderPair('yearMin', 'yearMinNum');
   bindSliderPair('yearMax', 'yearMaxNum');
   bindSliderPair('minProfit', 'minProfitNum', 250);
@@ -813,9 +1121,10 @@ function init() {
   bindSliderPair('minLow', 'minLowNum', 200);
   bindSliderPair('maxLow', 'maxLowNum', 1000);
   bindSliderPair('minTrend', 'minTrendNum', 500);
+  restoreFilters();
 
   ['yearMin', 'yearMax', 'yearMinNum', 'yearMaxNum', 'includeUnmapped'].forEach((id) => {
-    $(id).addEventListener('input', () => renderExpansions());
+    $(id).addEventListener('input', () => { renderExpansions(); saveFilters(); });
   });
 
   document.querySelectorAll('[data-ymin]').forEach((btn) => {
@@ -826,6 +1135,7 @@ function init() {
       $('yearMaxNum').value = btn.dataset.ymax;
       refreshAllSliders();
       renderExpansions();
+      saveFilters();
       scheduleQuery(20);
     };
   });
@@ -835,21 +1145,24 @@ function init() {
       document.querySelectorAll('#variantSeg .seg-btn').forEach((x) => x.classList.remove('active'));
       btn.classList.add('active');
       $('variantMode').value = btn.dataset.val;
+      saveFilters();
       scheduleQuery(20);
     };
   });
 
-  ['feePct', 'extraCost', 'resaleMode', 'excludeOutliers', 'onlyLiquid', 'includeUnmapped', 'cardSearch', 'sortBy', 'sortDir', 'pageLimit'].forEach((id) => {
-    $(id).addEventListener('input', () => scheduleQuery());
-    $(id).addEventListener('change', () => scheduleQuery(20));
+  ['yearMin', 'yearMax', 'yearMinNum', 'yearMaxNum', 'minProfit', 'minProfitNum', 'minRoi', 'minRoiNum', 'minLow', 'minLowNum', 'maxLow', 'maxLowNum', 'minTrend', 'minTrendNum', 'feePct', 'extraCost', 'resaleMode', 'excludeOutliers', 'onlyLiquid', 'includeUnmapped', 'cardSearch', 'sortBy', 'sortDir', 'pageLimit'].forEach((id) => {
+    $(id).addEventListener('input', () => { saveFilters(); scheduleQuery(); });
+    $(id).addEventListener('change', () => { saveFilters(); scheduleQuery(20); });
   });
   $('englishOnlyLinks').addEventListener('change', () => {
+    saveFilters();
     renderCardsTable();
     syncDrawerConditionUi();
     renderWatchlist();
   });
   ['buyCond', 'sellCond'].forEach((id) => {
     $(id).addEventListener('change', () => {
+      saveFilters();
       renderCardsTable();
       syncDrawerConditionUi();
     });
@@ -866,16 +1179,20 @@ function init() {
     state.selectedCatalogs = new Set(['english']);
     renderCatalogChips();
     renderExpansions();
+    saveFilters();
     scheduleQuery(20);
   };
   $('btnCatAll').onclick = () => {
     state.selectedCatalogs = new Set();
     renderCatalogChips();
     renderExpansions();
+    saveFilters();
     scheduleQuery(20);
   };
 
   $('btnReloadData').onclick = () => bootData(true);
+  $('btnResetFilters').onclick = resetFilters;
+  $('btnResetMobile').onclick = () => { toggleMobileFilters(false); resetFilters(); };
   $('btnMobileFilters').onclick = () => toggleMobileFilters(true);
   $('btnCloseFilters').onclick = () => toggleMobileFilters(false);
   $('sidebarBackdrop').onclick = () => toggleMobileFilters(false);

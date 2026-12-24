@@ -20,22 +20,34 @@ CC_BASE = "https://raw.githubusercontent.com/cardcorpus/pokemon-card-dataset/mai
 CACHE_TTL_SEC = 12 * 3600
 
 
-def _download_json(url: str, dest: Path, force: bool = False, timeout: int = 45) -> dict:
+def _download_json(url: str, dest: Path, force: bool = False, timeout: int = 45, retries: int = 3) -> dict:
     dest.parent.mkdir(parents=True, exist_ok=True)
     if not force and dest.exists():
         age = time.time() - dest.stat().st_mtime
         if age < CACHE_TTL_SEC and dest.stat().st_size > 10:
-            with dest.open("r", encoding="utf-8") as f:
-                return json.load(f)
+            try:
+                with dest.open("r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                pass
 
-    resp = requests.get(url, timeout=timeout)
-    resp.raise_for_status()
-    data = resp.json()
-    tmp = dest.with_suffix(dest.suffix + ".tmp")
-    with tmp.open("w", encoding="utf-8") as f:
-        json.dump(data, f, separators=(",", ":"))
-    tmp.replace(dest)
-    return data
+    last_err = None
+    for attempt in range(retries):
+        try:
+            resp = requests.get(url, timeout=timeout)
+            resp.raise_for_status()
+            data = resp.json()
+            tmp = dest.with_suffix(dest.suffix + ".tmp")
+            with tmp.open("w", encoding="utf-8") as f:
+                json.dump(data, f, separators=(",", ":"))
+            tmp.replace(dest)
+            return data
+        except Exception as exc:
+            last_err = exc
+            if attempt + 1 < retries:
+                time.sleep(1.5 * (attempt + 1))
+
+    raise RuntimeError(f"Failed downloading {url}: {last_err}")
 
 
 def _num(val) -> Optional[float]:
@@ -245,6 +257,11 @@ def sync_all(force: bool = False, progress_cb: Optional[Callable[[str, int], Non
         exp_registry.values(),
         key=lambda e: (e["year"] is None, e["year"] or 9999, e["name"].lower()),
     )
+
+    if len(records) < 10000 or len(expansions_list) < 100:
+        raise RuntimeError(
+            f"Upstream sanity check failed: records={len(records)}, expansions={len(expansions_list)}; aborting overwrite"
+        )
 
     years = [r["year"] for r in records if r["year"] is not None]
     meta = {

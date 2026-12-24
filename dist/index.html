@@ -28,6 +28,7 @@
 
     <div class="top-actions">
       <button class="btn neu-raised mobile-only" id="btnMobileFilters">Filters</button>
+      <button class="btn neu-raised desktop-only" id="btnResetFilters" title="Reset sliders &amp; filters">Reset</button>
       <button class="btn neu-raised desktop-only" id="btnReloadData">Reload</button>
     </div>
   </header>
@@ -44,7 +45,10 @@
     <aside class="sidebar" id="sidebar">
       <div class="mobile-sidebar-head mobile-only">
         <span>Filters</span>
-        <button class="btn neu-raised small" id="btnCloseFilters">Done</button>
+        <div class="preset-row">
+          <button class="btn neu-raised small" id="btnResetMobile">Reset</button>
+          <button class="btn neu-raised small" id="btnCloseFilters">Done</button>
+        </div>
       </div>
 
       <section class="neu-raised ctrl-block">
@@ -393,6 +397,8 @@
       </div>
     </div>
   </div>
+
+  <div id="toastHost" class="toast-host" aria-live="polite"></div>
 
   <script src="./app.js"></script>
 </body>
