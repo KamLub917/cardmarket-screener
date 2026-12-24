@@ -104,7 +104,7 @@ html, body {
 
 .layout {
   display: grid;
-  grid-template-columns: 304px 1fr;
+  grid-template-columns: 288px 1fr;
   height: calc(100vh - 56px);
 }
 .sidebar {
@@ -286,16 +286,17 @@ table { width: 100%; border-collapse: collapse; }
 th {
   position: sticky; top: 0; z-index: 2;
   background: #202328;
-  text-align: left; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.55px;
-  color: var(--text-dim); padding: 10px 12px;
+  text-align: left; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+  color: var(--text-dim); padding: 9px 8px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.055);
 }
 th.r { text-align: right; }
 td {
-  padding: 9px 12px; vertical-align: middle;
+  padding: 8px 8px; vertical-align: middle;
   border-bottom: 1px solid rgba(255, 255, 255, 0.032);
   font-size: 12px;
 }
+.avg-stack { font-size: 10.5px; line-height: 1.25; }
 tbody tr { transition: background 0.1s ease; }
 tbody tr:hover { background: rgba(255, 255, 255, 0.028); }
 .empty { text-align: center; padding: 44px; color: var(--text-dim); }
@@ -304,7 +305,7 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.028); }
 .card-title-row { display: flex; align-items: center; gap: 6px; }
 .card-main { font-weight: 600; color: #eef2f7; transition: color 0.12s; }
 a.card-main:hover { color: var(--blue-soft); }
-.card-tags { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
+.card-tags { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
 .var-pill {
   font-size: 9.5px; font-weight: 600; padding: 1px 6px; border-radius: 5px;
   color: var(--text-dim); background: var(--well); border: 1px solid rgba(255,255,255,0.04);
@@ -314,9 +315,9 @@ a.card-main:hover { color: var(--blue-soft); }
 .profit-num { color: #eef3fa; font-weight: 700; }
 .roi-num { color: var(--blue-soft); font-weight: 600; }
 
-.act-group { display: inline-flex; gap: 5px; align-items: center; justify-content: flex-end; }
+.act-group { display: inline-flex; gap: 4px; align-items: center; justify-content: flex-end; }
 .cond-link {
-  text-decoration: none; font-size: 10.5px; font-weight: 600; padding: 4px 8px;
+  text-decoration: none; font-size: 10.5px; font-weight: 600; padding: 4px 7px;
   border-radius: 7px; color: #b8c2d0;
   background: linear-gradient(155deg, #282c32, #1e2126);
   border: 1px solid var(--rim);

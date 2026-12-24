@@ -609,7 +609,7 @@ function renderCardsTable() {
       <td class="r muted">${c.year || '-'}</td>
       <td class="r">${fmtEur(c.buy)}</td>
       <td class="r">${fmtEur(c.resale)}</td>
-      <td class="r muted">${fmtEur(c.avg7)} / ${fmtEur(c.avg30)}</td>
+      <td class="r muted avg-stack"><div>${fmtEur(c.avg7)}</div><div>${fmtEur(c.avg30)}</div></td>
       <td class="r profit-num">+${fmtEur(c.profit)}</td>
       <td class="r roi-num">${c.roi.toFixed(1)}%</td>
       <td class="r" data-mstats="${escHtml(mStats)}">
