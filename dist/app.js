@@ -1,7 +1,16 @@
 const $ = (id) => document.getElementById(id);
 
 const CC_BASE = 'https://raw.githubusercontent.com/cardcorpus/pokemon-card-dataset/main/v1';
-const WATCH_KEY = 'cm_restore_watchlist_v1';
+const WATCH_KEY = 'cm_restore_watchlist_v2';
+const COND_MAP = {
+  '1': { code: 'MT', label: 'Mint' },
+  '2': { code: 'NM', label: 'Near Mint' },
+  '3': { code: 'EX', label: 'Excellent' },
+  '4': { code: 'GD', label: 'Good' },
+  '5': { code: 'LP', label: 'Light Played' },
+  '6': { code: 'PL', label: 'Played' },
+  '7': { code: 'PO', label: 'Poor' },
+};
 
 const state = {
   meta: null,
@@ -14,8 +23,14 @@ const state = {
   totalHits: 0,
   watchlist: [],
   activeCard: null,
+  parsedBuckets: {},
   fetchTimer: null,
 };
+
+function getCondInfo(elId, fallbackVal) {
+  const val = $(elId)?.value || fallbackVal;
+  return { val, ...(COND_MAP[val] || COND_MAP['4']) };
+}
 
 function fmtEur(v) {
   if (v === null || v === undefined || Number.isNaN(v)) return '-';
@@ -411,6 +426,9 @@ function renderCardsTable() {
     return;
   }
 
+  const buyInfo = getCondInfo('buyCond', '4');
+  const sellInfo = getCondInfo('sellCond', '2');
+
   tbody.innerHTML = '';
   const frag = document.createDocumentFragment();
   for (const c of state.items) {
@@ -422,7 +440,7 @@ function renderCardsTable() {
       <td>
         <div class="card-title-cell">
           <div class="card-title-row">
-            <span class="card-main">${escHtml(parsed.base)}</span>
+            <a class="card-main" href="${cmUrl(c.id, '')}" target="_blank" rel="noopener" style="text-decoration:none" title="Open on Cardmarket">${escHtml(parsed.base)}</a>
             ${isHolo ? '<span class="var-pill holo">Holo</span>' : ''}
           </div>
           ${parsed.tags ? `<div class="card-tags">${escHtml(parsed.tags)}</div>` : ''}
@@ -437,9 +455,9 @@ function renderCardsTable() {
       <td class="r roi-num">${c.roi.toFixed(1)}%</td>
       <td class="r" data-mstats="${escHtml(mStats)}">
         <div class="act-group">
-          <a class="cond-link" href="${cmUrl(c.id, 4)}" target="_blank" rel="noopener">GD</a>
-          <a class="cond-link" href="${cmUrl(c.id, 3)}" target="_blank" rel="noopener">EX</a>
-          <a class="cond-link" href="${cmUrl(c.id, 2)}" target="_blank" rel="noopener">NM</a>
+          <a class="cond-link buy-act" href="${cmUrl(c.id, buyInfo.val)}" target="_blank" rel="noopener" title="Buy ${buyInfo.label} on Cardmarket">Buy ${buyInfo.code}</a>
+          <a class="cond-link sell-act" href="${cmUrl(c.id, sellInfo.val)}" target="_blank" rel="noopener" title="Sell ${sellInfo.label} on Cardmarket">Sell ${sellInfo.code}</a>
+          <a class="cond-link cm-act" href="${cmUrl(c.id, '')}" target="_blank" rel="noopener" title="Official Cardmarket page">Cardmarket ↗</a>
           <button class="cond-link verify-btn" data-verify="${c.id}">Verify</button>
         </div>
       </td>
@@ -450,8 +468,28 @@ function renderCardsTable() {
   tbody.appendChild(frag);
 }
 
+function syncDrawerConditionUi() {
+  const buyInfo = getCondInfo('buyCond', '4');
+  const sellInfo = getCondInfo('sellCond', '2');
+  $('cBuyLbl').textContent = `Buy ${buyInfo.code} · ${buyInfo.label} (€)`;
+  $('cSellLbl').textContent = `Sell ${sellInfo.code} · ${sellInfo.label} (€)`;
+
+  if (state.activeCard) {
+    const id = state.activeCard.id;
+    $('dLinks').innerHTML = `
+      <a class="cond-link cm-act" href="${cmUrl(id, '')}" target="_blank" rel="noopener">Official Cardmarket Page ↗</a>
+      <a class="cond-link buy-act" href="${cmUrl(id, buyInfo.val)}" target="_blank" rel="noopener">Buy ${buyInfo.code} (${buyInfo.label})</a>
+      <a class="cond-link sell-act" href="${cmUrl(id, sellInfo.val)}" target="_blank" rel="noopener">Sell ${sellInfo.code} (${sellInfo.label})</a>
+    `;
+    if (state.parsedBuckets[buyInfo.code] != null) $('cBuy').value = state.parsedBuckets[buyInfo.code];
+    if (state.parsedBuckets[sellInfo.code] != null) $('cSell').value = state.parsedBuckets[sellInfo.code];
+  }
+  updateCalc();
+}
+
 async function openDrawer(card) {
   state.activeCard = card;
+  state.parsedBuckets = {};
   $('drawerBackdrop').classList.remove('hidden');
   const parsed = splitCardName(card.name);
   $('dTitle').textContent = `${parsed.base}${card.variant === 'Holo' ? ' (Holo)' : ''}`;
@@ -460,6 +498,7 @@ async function openDrawer(card) {
   $('dNoImg').classList.remove('hidden');
   $('pasteOffers').value = '';
   $('parseStatus').textContent = '';
+  $('cCondBadges').innerHTML = '';
 
   $('dMetrics').innerHTML = `
     <div class="metric-box"><div class="lbl">Low</div><div class="val">${fmtEur(card.buy)}</div></div>
@@ -470,19 +509,11 @@ async function openDrawer(card) {
     <div class="metric-box"><div class="lbl">Est. ROI</div><div class="val blue-txt">${card.roi.toFixed(1)}%</div></div>
   `;
 
-  $('dLinks').innerHTML = `
-    <a class="cond-link" href="${cmUrl(card.id, '')}" target="_blank" rel="noopener">All Offers</a>
-    <a class="cond-link" href="${cmUrl(card.id, 4)}" target="_blank" rel="noopener">Good (GD+)</a>
-    <a class="cond-link" href="${cmUrl(card.id, 3)}" target="_blank" rel="noopener">Excellent (EX+)</a>
-    <a class="cond-link" href="${cmUrl(card.id, 2)}" target="_blank" rel="noopener">Near Mint (NM+)</a>
-  `;
-
   const existing = state.watchlist.find((w) => w.id === card.id);
-  $('cGd').value = existing?.gdPrice ?? card.buy;
-  $('cEx').value = existing?.exPrice ?? (card.avg30 || card.resale);
-  $('cNm').value = existing?.nmPrice ?? card.resale;
+  $('cBuy').value = existing?.buyPrice ?? card.buy;
+  $('cSell').value = existing?.sellPrice ?? card.resale;
   $('cNotes').value = existing?.notes ?? '';
-  updateCalc();
+  syncDrawerConditionUi();
 
   if (card.setId) {
     try {
@@ -528,26 +559,26 @@ async function openDrawer(card) {
 }
 
 function updateCalc() {
-  const gd = parseFloat($('cGd').value) || 0;
-  const ex = parseFloat($('cEx').value) || 0;
-  const nm = parseFloat($('cNm').value) || 0;
+  const buy = parseFloat($('cBuy').value) || 0;
+  const sell = parseFloat($('cSell').value) || 0;
   const fee = parseFloat($('feePct').value) || 0;
   const extra = parseFloat($('extraCost').value) || 0;
+  const buyInfo = getCondInfo('buyCond', '4');
+  const sellInfo = getCondInfo('sellCond', '2');
 
-  const cost = gd + extra;
-  const pEx = ex > 0 && gd > 0 ? ex * (1 - fee / 100) - cost : null;
-  const pNm = nm > 0 && gd > 0 ? nm * (1 - fee / 100) - cost : null;
-  const rEx = pEx !== null && cost > 0 ? (pEx / cost) * 100 : null;
-  const rNm = pNm !== null && cost > 0 ? (pNm / cost) * 100 : null;
+  const cost = buy + extra;
+  const netProfit = sell > 0 && buy > 0 ? sell * (1 - fee / 100) - cost : null;
+  const roi = netProfit !== null && cost > 0 ? (netProfit / cost) * 100 : null;
+  const rawGap = sell > 0 && buy > 0 ? sell - buy : null;
 
   $('cSummary').innerHTML = `
     <div>
-      <div class="muted small-txt">GD &rarr; EX Net Profit</div>
-      <div class="profit-num"><strong>${pEx !== null ? fmtEur(pEx) : '-'}</strong> ${rEx !== null ? `<span class="blue-txt">(${rEx.toFixed(1)}%)</span>` : ''}</div>
+      <div class="muted small-txt">${buyInfo.code} &rarr; ${sellInfo.code} Net Profit</div>
+      <div class="profit-num"><strong>${netProfit !== null ? fmtEur(netProfit) : '-'}</strong> ${roi !== null ? `<span class="blue-txt">(${roi.toFixed(1)}%)</span>` : ''}</div>
     </div>
     <div>
-      <div class="muted small-txt">GD &rarr; NM Net Profit</div>
-      <div class="profit-num"><strong>${pNm !== null ? fmtEur(pNm) : '-'}</strong> ${rNm !== null ? `<span class="blue-txt">(${rNm.toFixed(1)}%)</span>` : ''}</div>
+      <div class="muted small-txt">Gross Margin (${buyInfo.code} vs ${sellInfo.code})</div>
+      <div class="profit-num"><strong>${rawGap !== null ? fmtEur(rawGap) : '-'}</strong> <span class="muted">after ${fee}% + €${extra.toFixed(2)}</span></div>
     </div>
   `;
 }
@@ -650,12 +681,22 @@ function parsePastedOffers() {
   const data = parseCardmarketOffersLocal(text);
   const low = data.lowest || {};
   const cnt = data.counts || {};
-  if (low.GD) $('cGd').value = low.GD;
-  if (low.EX) $('cEx').value = low.EX;
-  if (low.NM) $('cNm').value = low.NM;
+  state.parsedBuckets = low;
+
+  const buyInfo = getCondInfo('buyCond', '4');
+  const sellInfo = getCondInfo('sellCond', '2');
+  if (low[buyInfo.code] != null) $('cBuy').value = low[buyInfo.code];
+  if (low[sellInfo.code] != null) $('cSell').value = low[sellInfo.code];
   updateCalc();
-  const parts = ['GD', 'EX', 'NM', 'LP', 'PL'].filter((k) => low[k]).map((k) => `${k}: ${fmtEur(low[k])} (${cnt[k]})`);
-  $('parseStatus').textContent = parts.length ? parts.join(' · ') : 'No condition + € prices detected';
+
+  const order = ['PO', 'PL', 'LP', 'GD', 'EX', 'NM', 'MT'];
+  const badges = order.filter((k) => low[k] != null);
+  $('cCondBadges').innerHTML = badges
+    .map((k) => `<span class="var-pill">${k}: ${fmtEur(low[k])} (${cnt[k]})</span>`)
+    .join('');
+  $('parseStatus').textContent = badges.length
+    ? `Extracted ${badges.length} states (${buyInfo.code}/${sellInfo.code} applied)`
+    : 'No condition + € prices detected';
 }
 
 function loadWatchlist() {
@@ -681,22 +722,30 @@ function persistWatchlist() {
 function renderWatchlist() {
   const tbody = $('watchBody');
   if (!state.watchlist.length) {
-    tbody.innerHTML = '<tr><td colspan="9" class="empty">No verified cards saved yet.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">No verified cards saved yet.</td></tr>';
     return;
   }
   tbody.innerHTML = '';
   for (const w of state.watchlist) {
     const tr = document.createElement('tr');
+    const bCode = w.buyCond || 'GD';
+    const sCode = w.sellCond || 'NM';
+    const bCodeId = Object.keys(COND_MAP).find((k) => COND_MAP[k].code === bCode) || '4';
+    const sCodeId = Object.keys(COND_MAP).find((k) => COND_MAP[k].code === sCode) || '2';
     tr.innerHTML = `
-      <td><a class="cond-link" href="${cmUrl(w.id, '')}" target="_blank" rel="noopener">${escHtml(splitCardName(w.name).base)}</a></td>
+      <td><a class="cond-link cm-act" href="${cmUrl(w.id, '')}" target="_blank" rel="noopener">${escHtml(splitCardName(w.name).base)}</a></td>
       <td>${escHtml(w.set)} <span class="muted">(${w.year || '?'})</span></td>
-      <td class="r">${fmtEur(w.gdPrice)}</td>
-      <td class="r">${fmtEur(w.exPrice)}</td>
-      <td class="r">${fmtEur(w.nmPrice)}</td>
-      <td class="r profit-num">${fmtEur(w.profitEx)}</td>
-      <td class="r profit-num">${fmtEur(w.profitNm)}</td>
+      <td class="r"><a class="cond-link buy-act" href="${cmUrl(w.id, bCodeId)}" target="_blank" rel="noopener">${bCode} ${fmtEur(w.buyPrice)}</a></td>
+      <td class="r"><a class="cond-link sell-act" href="${cmUrl(w.id, sCodeId)}" target="_blank" rel="noopener">${sCode} ${fmtEur(w.sellPrice)}</a></td>
+      <td class="r profit-num">${fmtEur(w.profit)}</td>
+      <td class="r roi-num">${w.roi != null ? w.roi.toFixed(1) + '%' : '-'}</td>
       <td class="muted">${escHtml(w.notes)}</td>
-      <td class="r"><button class="cond-link" data-del="${w.id}">Remove</button></td>
+      <td class="r">
+        <div class="act-group">
+          <a class="cond-link cm-act" href="${cmUrl(w.id, '')}" target="_blank" rel="noopener">Cardmarket ↗</a>
+          <button class="cond-link" data-del="${w.id}">Remove</button>
+        </div>
+      </td>
     `;
     tr.querySelector('[data-del]').onclick = () => {
       state.watchlist = state.watchlist.filter((x) => x.id !== w.id);
@@ -709,22 +758,26 @@ function renderWatchlist() {
 function saveWatch() {
   const c = state.activeCard;
   if (!c) return;
-  const gd = parseFloat($('cGd').value) || 0;
-  const ex = parseFloat($('cEx').value) || 0;
-  const nm = parseFloat($('cNm').value) || 0;
+  const buy = parseFloat($('cBuy').value) || 0;
+  const sell = parseFloat($('cSell').value) || 0;
   const fee = parseFloat($('feePct').value) || 0;
   const extra = parseFloat($('extraCost').value) || 0;
-  const cost = gd + extra;
+  const buyInfo = getCondInfo('buyCond', '4');
+  const sellInfo = getCondInfo('sellCond', '2');
+  const cost = buy + extra;
+  const profit = sell > 0 && buy > 0 ? Number((sell * (1 - fee / 100) - cost).toFixed(2)) : null;
+  const roi = profit !== null && cost > 0 ? Number(((profit / cost) * 100).toFixed(1)) : null;
   const payload = {
     id: c.id,
     name: c.name,
     set: c.set,
     year: c.year,
-    gdPrice: gd,
-    exPrice: ex,
-    nmPrice: nm,
-    profitEx: ex > 0 && gd > 0 ? Number((ex * (1 - fee / 100) - cost).toFixed(2)) : null,
-    profitNm: nm > 0 && gd > 0 ? Number((nm * (1 - fee / 100) - cost).toFixed(2)) : null,
+    buyCond: buyInfo.code,
+    sellCond: sellInfo.code,
+    buyPrice: buy,
+    sellPrice: sell,
+    profit,
+    roi,
     notes: $('cNotes').value.trim(),
   };
   state.watchlist = [payload, ...state.watchlist.filter((x) => x.id !== c.id)];
@@ -734,7 +787,7 @@ function saveWatch() {
 
 function exportCsv() {
   if (!state.watchlist.length) return;
-  const cols = ['id', 'name', 'set', 'year', 'gdPrice', 'exPrice', 'nmPrice', 'profitEx', 'profitNm', 'notes'];
+  const cols = ['id', 'name', 'set', 'year', 'buyCond', 'buyPrice', 'sellCond', 'sellPrice', 'profit', 'roi', 'notes'];
   const lines = [cols.join(',')];
   for (const w of state.watchlist) {
     lines.push(cols.map((k) => `"${String(w[k] ?? '').replace(/"/g, '""')}"`).join(','));
@@ -790,7 +843,17 @@ function init() {
     $(id).addEventListener('input', () => scheduleQuery());
     $(id).addEventListener('change', () => scheduleQuery(20));
   });
-  $('englishOnlyLinks').addEventListener('change', () => renderCardsTable());
+  $('englishOnlyLinks').addEventListener('change', () => {
+    renderCardsTable();
+    syncDrawerConditionUi();
+    renderWatchlist();
+  });
+  ['buyCond', 'sellCond'].forEach((id) => {
+    $(id).addEventListener('change', () => {
+      renderCardsTable();
+      syncDrawerConditionUi();
+    });
+  });
 
   $('expSearch').addEventListener('input', renderExpansions);
   $('btnExpNone').onclick = () => { state.selectedExpIds.clear(); renderExpansions(); scheduleQuery(20); };
@@ -829,7 +892,7 @@ function init() {
 
   $('dClose').onclick = () => $('drawerBackdrop').classList.add('hidden');
   $('drawerBackdrop').onclick = (ev) => { if (ev.target === $('drawerBackdrop')) $('drawerBackdrop').classList.add('hidden'); };
-  ['cGd', 'cEx', 'cNm'].forEach((id) => $(id).addEventListener('input', updateCalc));
+  ['cBuy', 'cSell'].forEach((id) => $(id).addEventListener('input', updateCalc));
   $('btnParseOffers').onclick = parsePastedOffers;
   $('btnSaveWatch').onclick = saveWatch;
   $('btnExportCsv').onclick = exportCsv;

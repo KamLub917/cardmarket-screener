@@ -245,6 +245,27 @@
           <input type="text" id="cardSearch" placeholder="Search card or set..." />
           <svg class="search-ico" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.6"/><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
         </div>
+        <div class="cond-pair neu-well" title="Choose Buy &amp; Sell card condition states">
+          <span class="cond-pair-lbl">Buy</span>
+          <select id="buyCond" class="cond-select custom-select">
+            <option value="7">PO · Poor</option>
+            <option value="6">PL · Played</option>
+            <option value="5">LP · Light Played</option>
+            <option value="4" selected>GD · Good</option>
+            <option value="3">EX · Excellent</option>
+            <option value="2">NM · Near Mint</option>
+            <option value="1">MT · Mint</option>
+          </select>
+          <span class="cond-arrow">&rarr;</span>
+          <span class="cond-pair-lbl">Sell</span>
+          <select id="sellCond" class="cond-select custom-select">
+            <option value="5">LP · Light Played</option>
+            <option value="4">GD · Good</option>
+            <option value="3">EX · Excellent</option>
+            <option value="2" selected>NM · Near Mint</option>
+            <option value="1">MT · Mint</option>
+          </select>
+        </div>
         <select id="sortBy" class="sort-select neu-well custom-select">
           <option value="profit" selected>Est. Profit</option>
           <option value="roi">ROI %</option>
@@ -277,7 +298,7 @@
               <th class="r">Avg 7 / 30</th>
               <th class="r">Net Profit</th>
               <th class="r">ROI</th>
-              <th class="r">Listings &amp; Verify</th>
+              <th class="r">Buy / Sell / Cardmarket</th>
             </tr>
           </thead>
           <tbody id="cardsBody">
@@ -302,17 +323,16 @@
           <tr>
             <th>Card</th>
             <th>Expansion</th>
-            <th class="r">GD Buy</th>
-            <th class="r">EX Resale</th>
-            <th class="r">NM Resale</th>
-            <th class="r">GD &rarr; EX</th>
-            <th class="r">GD &rarr; NM</th>
+            <th class="r">Buy</th>
+            <th class="r">Sell</th>
+            <th class="r">Net Profit</th>
+            <th class="r">ROI</th>
             <th>Notes</th>
             <th class="r">Actions</th>
           </tr>
         </thead>
         <tbody id="watchBody">
-          <tr><td colspan="9" class="empty">No verified cards saved yet.</td></tr>
+          <tr><td colspan="8" class="empty">No verified cards saved yet.</td></tr>
         </tbody>
       </table>
     </div>
@@ -351,21 +371,18 @@
 
       <div class="neu-raised calc-box">
         <h4>Restoration Spread</h4>
-        <div class="three-col">
+        <div class="two-col" style="margin-top:0">
           <label class="field">
-            <span>GD Buy (&euro;)</span>
-            <input type="number" id="cGd" class="neu-well" step="0.01" min="0" />
+            <span id="cBuyLbl">Buy GD (&euro;)</span>
+            <input type="number" id="cBuy" class="neu-well" step="0.01" min="0" />
           </label>
           <label class="field">
-            <span>EX Resale (&euro;)</span>
-            <input type="number" id="cEx" class="neu-well" step="0.01" min="0" />
-          </label>
-          <label class="field">
-            <span>NM Resale (&euro;)</span>
-            <input type="number" id="cNm" class="neu-well" step="0.01" min="0" />
+            <span id="cSellLbl">Sell NM (&euro;)</span>
+            <input type="number" id="cSell" class="neu-well" step="0.01" min="0" />
           </label>
         </div>
         <div class="profit-summary neu-well" id="cSummary"></div>
+        <div id="cCondBadges" class="cond-links"></div>
         <label class="field">
           <span>Inspection Notes</span>
           <input type="text" id="cNotes" class="neu-well" placeholder="e.g. Clean front, edge whitening" />

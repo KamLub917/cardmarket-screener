@@ -15,7 +15,7 @@ from bs4 import BeautifulSoup
 
 from sync_data import CC_BASE, DATA_DIR, ROOT_DIR, sync_all
 
-STATIC_DIR = ROOT_DIR / "static"
+STATIC_DIR = ROOT_DIR / "dist"
 WATCHLIST_PATH = DATA_DIR / "watchlist.json"
 SETS_CACHE_DIR = DATA_DIR / "sets_cache"
 PRICES_CC_BASE = "https://prices.cardcorpus.com"
