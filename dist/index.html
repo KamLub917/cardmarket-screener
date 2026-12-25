@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#1e2125" />
+  <meta name="theme-color" content="#1e2125" id="metaThemeColor" />
   <title>Cardmarket Restore Screener</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
@@ -13,23 +13,39 @@
       <div class="brand-dial neu-raised">
         <span class="dial-dot"></span>
       </div>
-      <div>
-        <div class="brand-title">Cardmarket Screener</div>
+      <div class="brand-text">
+        <div class="brand-title" data-i18n="brandTitle">Cardmarket Screener</div>
         <div class="brand-sub" id="syncInfo">Loading catalog...</div>
       </div>
     </div>
 
     <div class="top-center">
       <div class="tabs neu-well">
-        <button class="tab-btn active" data-tab="screener">Screener <span class="tab-count" id="hitCountBadge">0</span></button>
-        <button class="tab-btn" data-tab="watchlist">Watchlist <span class="tab-count" id="watchCountBadge">0</span></button>
+        <button type="button" class="tab-btn active" data-tab="screener">
+          <span data-i18n="tabScreener">Screener</span>
+          <span class="tab-count" id="hitCountBadge">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="favorites">
+          <span class="tab-star" aria-hidden="true">&#9733;</span>
+          <span data-i18n="tabFavorites">Favorites</span>
+          <span class="tab-count" id="favCountBadge">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="watchlist">
+          <span data-i18n="tabWatchlist">Watchlist</span>
+          <span class="tab-count" id="watchCountBadge">0</span>
+        </button>
       </div>
     </div>
 
     <div class="top-actions">
-      <button class="btn neu-raised mobile-only" id="btnMobileFilters">Filters</button>
-      <button class="btn neu-raised desktop-only" id="btnResetFilters" title="Reset sliders &amp; filters">Reset</button>
-      <button class="btn neu-raised desktop-only" id="btnReloadData">Reload</button>
+      <button type="button" class="btn neu-raised small" id="btnLangToggle" title="Switch UI language (EN / FR)">EN</button>
+      <button type="button" class="btn neu-raised small theme-btn" id="btnThemeToggle" title="Switch Dark / Light theme">
+        <span id="themeIcon" aria-hidden="true">&#9788;</span>
+        <span id="themeLabel" class="hide-xs" data-i18n="themeLight">Light</span>
+      </button>
+      <button type="button" class="btn neu-raised mobile-only small" id="btnMobileFilters" data-i18n="btnFilters">Filters</button>
+      <button type="button" class="btn neu-raised desktop-only small" id="btnResetFilters" data-i18n="btnReset" title="Reset sliders &amp; filters">Reset</button>
+      <button type="button" class="btn neu-raised desktop-only small" id="btnReloadData" data-i18n="btnReload">Reload</button>
     </div>
   </header>
 
@@ -44,27 +60,27 @@
     <div class="sidebar-backdrop hidden" id="sidebarBackdrop"></div>
     <aside class="sidebar" id="sidebar">
       <div class="mobile-sidebar-head mobile-only">
-        <span>Filters</span>
+        <span data-i18n="btnFilters">Filters</span>
         <div class="preset-row">
-          <button class="btn neu-raised small" id="btnResetMobile">Reset</button>
-          <button class="btn neu-raised small" id="btnCloseFilters">Done</button>
+          <button type="button" class="btn neu-raised small" id="btnResetMobile" data-i18n="btnReset">Reset</button>
+          <button type="button" class="btn neu-raised small" id="btnCloseFilters" data-i18n="btnDone">Done</button>
         </div>
       </div>
 
       <section class="neu-raised ctrl-block">
         <div class="panel-head">
-          <span>Release Era</span>
+          <span data-i18n="secEra">Release Era</span>
           <div class="preset-row">
-            <button class="mini-btn" data-ymin="1995" data-ymax="2003">WOTC</button>
-            <button class="mini-btn" data-ymin="1995" data-ymax="2007">EX</button>
-            <button class="mini-btn" data-ymin="1995" data-ymax="2011">&le;2011</button>
-            <button class="mini-btn" data-ymin="1995" data-ymax="2026">All</button>
+            <button type="button" class="mini-btn" data-ymin="1995" data-ymax="2003">WOTC</button>
+            <button type="button" class="mini-btn" data-ymin="1995" data-ymax="2007">EX</button>
+            <button type="button" class="mini-btn" data-ymin="1995" data-ymax="2011">&le;2011</button>
+            <button type="button" class="mini-btn" data-ymin="1995" data-ymax="2026" data-i18n="btnAll">All</button>
           </div>
         </div>
 
         <div class="slider-group">
           <div class="slider-label">
-            <span>Year Min</span>
+            <span data-i18n="lblYearMin">Year Min</span>
             <input type="number" id="yearMinNum" class="num-input neu-well" min="1995" max="2026" value="1995" />
           </div>
           <input type="range" id="yearMin" min="1995" max="2026" value="1995" />
@@ -72,7 +88,7 @@
 
         <div class="slider-group">
           <div class="slider-label">
-            <span>Year Max</span>
+            <span data-i18n="lblYearMax">Year Max</span>
             <input type="number" id="yearMaxNum" class="num-input neu-well" min="1995" max="2026" value="2010" />
           </div>
           <input type="range" id="yearMax" min="1995" max="2026" value="2010" />
@@ -80,11 +96,11 @@
       </section>
 
       <section class="neu-raised ctrl-block">
-        <div class="panel-head"><span>Spread &amp; Floor</span></div>
+        <div class="panel-head"><span data-i18n="secSpread">Spread &amp; Floor</span></div>
 
         <div class="slider-group">
           <div class="slider-label">
-            <span>Min Net Profit (&euro;)</span>
+            <span data-i18n="lblMinProfit">Min Net Profit (&euro;)</span>
             <input type="number" id="minProfitNum" class="num-input neu-well" min="0" step="1" value="10" />
           </div>
           <input type="range" id="minProfit" min="0" max="250" step="1" value="10" />
@@ -92,7 +108,7 @@
 
         <div class="slider-group">
           <div class="slider-label">
-            <span>Min ROI (%)</span>
+            <span data-i18n="lblMinRoi">Min ROI (%)</span>
             <input type="number" id="minRoiNum" class="num-input neu-well" min="0" step="5" value="35" />
           </div>
           <input type="range" id="minRoi" min="0" max="500" step="5" value="35" />
@@ -100,7 +116,7 @@
 
         <div class="slider-group">
           <div class="slider-label">
-            <span>Buy Min (&euro;)</span>
+            <span data-i18n="lblBuyMin">Buy Min (&euro;)</span>
             <input type="number" id="minLowNum" class="num-input neu-well" min="0" step="1" value="2" />
           </div>
           <input type="range" id="minLow" min="0" max="200" step="1" value="2" />
@@ -108,7 +124,7 @@
 
         <div class="slider-group">
           <div class="slider-label">
-            <span>Buy Max (&euro;)</span>
+            <span data-i18n="lblBuyMax">Buy Max (&euro;)</span>
             <input type="number" id="maxLowNum" class="num-input neu-well" min="1" step="5" value="200" />
           </div>
           <input type="range" id="maxLow" min="5" max="1000" step="5" value="200" />
@@ -116,7 +132,7 @@
 
         <div class="slider-group">
           <div class="slider-label">
-            <span>Min Resale (&euro;)</span>
+            <span data-i18n="lblMinResale">Min Resale (&euro;)</span>
             <input type="number" id="minTrendNum" class="num-input neu-well" min="0" step="5" value="15" />
           </div>
           <input type="range" id="minTrend" min="0" max="500" step="5" value="15" />
@@ -124,21 +140,21 @@
 
         <div class="two-col">
           <label class="field">
-            <span>Fee (%)</span>
+            <span data-i18n="lblFee">Fee (%)</span>
             <input type="number" id="feePct" class="neu-well" min="0" max="30" step="0.5" value="5.0" />
           </label>
           <label class="field">
-            <span>Restore (&euro;)</span>
+            <span data-i18n="lblRestore">Restore (&euro;)</span>
             <input type="number" id="extraCost" class="neu-well" min="0" max="100" step="0.5" value="2.5" />
           </label>
         </div>
       </section>
 
       <section class="neu-raised ctrl-block">
-        <div class="panel-head"><span>Valuation</span></div>
+        <div class="panel-head"><span data-i18n="secValuation">Valuation</span></div>
 
         <label class="field">
-          <span>Resale Benchmark</span>
+          <span data-i18n="lblBenchmark">Resale Benchmark</span>
           <select id="resaleMode" class="neu-well custom-select">
             <option value="conservative" selected>min(Trend, Avg30)</option>
             <option value="trend">Trend</option>
@@ -148,33 +164,42 @@
         </label>
 
         <div class="field" style="margin-top:8px">
-          <span>Variant</span>
+          <span data-i18n="lblVariant">Variant</span>
           <input type="hidden" id="variantMode" value="standard" />
           <div class="seg-group neu-well" id="variantSeg">
-            <button type="button" class="seg-btn active" data-val="standard">Normal</button>
+            <button type="button" class="seg-btn active" data-val="standard" data-i18n="varNormal">Normal</button>
             <button type="button" class="seg-btn" data-val="holo">Holo</button>
-            <button type="button" class="seg-btn" data-val="best">Best</button>
+            <button type="button" class="seg-btn" data-val="best" data-i18n="varBest">Best</button>
           </div>
         </div>
 
+        <label class="field" style="margin-top:8px">
+          <span data-i18n="lblLinkLang">Cardmarket Link Language</span>
+          <select id="linkLang" class="neu-well custom-select">
+            <option value="1" selected>English (?language=1)</option>
+            <option value="2">Fran&ccedil;ais (?language=2)</option>
+            <option value="3">Deutsch (?language=3)</option>
+            <option value="4">Espa&ntilde;ol (?language=4)</option>
+            <option value="5">Italiano (?language=5)</option>
+            <option value="7">Japanese (?language=7)</option>
+            <option value="6">Chinese-S (?language=6)</option>
+            <option value="" data-i18n="optAllLang">All Languages</option>
+          </select>
+        </label>
+
         <div class="switches">
           <label class="switch-row">
-            <span>Filter spike outliers (&le;2.5x)</span>
+            <span data-i18n="swOutliers">Filter spike outliers (&le;2.5x)</span>
             <input type="checkbox" id="excludeOutliers" checked />
             <span class="switch-track"></span>
           </label>
           <label class="switch-row">
-            <span>Require Avg7 &amp; Avg30</span>
+            <span data-i18n="swLiquid">Require Avg7 &amp; Avg30</span>
             <input type="checkbox" id="onlyLiquid" checked />
             <span class="switch-track"></span>
           </label>
           <label class="switch-row">
-            <span>English links (?language=1)</span>
-            <input type="checkbox" id="englishOnlyLinks" checked />
-            <span class="switch-track"></span>
-          </label>
-          <label class="switch-row">
-            <span>Unmapped sets</span>
+            <span data-i18n="swUnmapped">Unmapped sets</span>
             <input type="checkbox" id="includeUnmapped" />
             <span class="switch-track"></span>
           </label>
@@ -183,10 +208,11 @@
 
       <section class="neu-raised ctrl-block">
         <div class="panel-head">
-          <span>Language</span>
+          <span data-i18n="secCatalogLang">Catalog Language</span>
           <div class="preset-row">
-            <button class="mini-btn" id="btnCatEn">EN</button>
-            <button class="mini-btn" id="btnCatAll">All</button>
+            <button type="button" class="mini-btn" id="btnCatEn">EN</button>
+            <button type="button" class="mini-btn" id="btnCatFr">FR</button>
+            <button type="button" class="mini-btn" id="btnCatAll" data-i18n="btnAll">All</button>
           </div>
         </div>
         <div class="cat-chips" id="catalogChips"></div>
@@ -194,14 +220,14 @@
 
       <section class="neu-raised ctrl-block exp-panel">
         <div class="panel-head">
-          <span>Expansions <span class="muted" id="expSelCount">(All)</span></span>
+          <span><span data-i18n="secExpansions">Expansions</span> <span class="muted" id="expSelCount">(All)</span></span>
           <div class="preset-row">
-            <button class="mini-btn" id="btnExpNone">Clear</button>
-            <button class="mini-btn" id="btnExpVis">All</button>
+            <button type="button" class="mini-btn" id="btnExpNone" data-i18n="btnClear">Clear</button>
+            <button type="button" class="mini-btn" id="btnExpVis" data-i18n="btnAll">All</button>
           </div>
         </div>
         <div class="search-pill neu-well">
-          <input type="text" id="expSearch" placeholder="Filter expansion..." />
+          <input type="text" id="expSearch" data-i18n-ph="phExpSearch" placeholder="Filter expansion..." />
           <svg class="search-ico" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.6"/><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
         </div>
         <div class="exp-list neu-well" id="expList"></div>
@@ -220,21 +246,21 @@
           </div>
           <div class="deck-stats">
             <div class="deck-stat">
-              <span class="deck-lbl">Top Spread</span>
+              <span class="deck-lbl" data-i18n="kpiSpread">Top Spread</span>
               <span class="deck-val blue-txt" id="kpiBestProfit">&euro;0.00</span>
               <span class="deck-sub" id="kpiBestName">-</span>
             </div>
             <div class="deck-sep"></div>
             <div class="deck-stat">
-              <span class="deck-lbl">Median Floor</span>
+              <span class="deck-lbl" data-i18n="kpiFloor">Median Floor</span>
               <span class="deck-val" id="kpiMedLow">&euro;0.00</span>
               <span class="deck-sub" id="kpiRangeSub">1995 &ndash; 2010</span>
             </div>
             <div class="deck-sep hide-xs"></div>
             <div class="deck-stat hide-xs">
-              <span class="deck-lbl">Sample</span>
+              <span class="deck-lbl" data-i18n="kpiSample">Sample</span>
               <span class="deck-val" id="kpiMatchedSub">0</span>
-              <span class="deck-sub">matched singles</span>
+              <span class="deck-sub" data-i18n="kpiMatchedLbl">matched singles</span>
             </div>
           </div>
         </div>
@@ -246,42 +272,42 @@
 
       <div class="toolbar">
         <div class="search-pill neu-well grow">
-          <input type="text" id="cardSearch" placeholder="Search card or set..." />
+          <input type="text" id="cardSearch" data-i18n-ph="phCardSearch" placeholder="Search card or set..." />
           <svg class="search-ico" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.6"/><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
         </div>
-        <div class="cond-pair neu-well" title="Choose Buy &amp; Sell card condition states">
-          <span class="cond-pair-lbl">Buy</span>
+        <div class="cond-pair neu-well" title="Choose Buy &amp; Sell condition filters for Cardmarket links">
+          <span class="cond-pair-lbl" data-i18n="lblBuyShort">Buy</span>
           <select id="buyCond" class="cond-select custom-select">
-            <option value="7">PO · Poor</option>
-            <option value="6">PL · Played</option>
-            <option value="5">LP · Light Played</option>
-            <option value="4" selected>GD · Good</option>
-            <option value="3">EX · Excellent</option>
-            <option value="2">NM · Near Mint</option>
-            <option value="1">MT · Mint</option>
+            <option value="7">PO &middot; Poor</option>
+            <option value="6">PL &middot; Played</option>
+            <option value="5">LP &middot; Light Played</option>
+            <option value="4" selected>GD &middot; Good</option>
+            <option value="3">EX &middot; Excellent</option>
+            <option value="2">NM &middot; Near Mint</option>
+            <option value="1">MT &middot; Mint</option>
           </select>
           <span class="cond-arrow">&rarr;</span>
-          <span class="cond-pair-lbl">Sell</span>
+          <span class="cond-pair-lbl" data-i18n="lblSellShort">Sell</span>
           <select id="sellCond" class="cond-select custom-select">
-            <option value="5">LP · Light Played</option>
-            <option value="4">GD · Good</option>
-            <option value="3">EX · Excellent</option>
-            <option value="2" selected>NM · Near Mint</option>
-            <option value="1">MT · Mint</option>
+            <option value="5">LP &middot; Light Played</option>
+            <option value="4">GD &middot; Good</option>
+            <option value="3">EX &middot; Excellent</option>
+            <option value="2" selected>NM &middot; Near Mint</option>
+            <option value="1">MT &middot; Mint</option>
           </select>
         </div>
         <select id="sortBy" class="sort-select neu-well custom-select">
-          <option value="profit" selected>Est. Profit</option>
-          <option value="roi">ROI %</option>
-          <option value="spread">Raw Spread</option>
-          <option value="resale">Resale Value</option>
-          <option value="buy">Buy Low</option>
-          <option value="year">Release Year</option>
-          <option value="name">Card Name</option>
+          <option value="profit" selected data-i18n="sortProfit">Est. Profit</option>
+          <option value="roi" data-i18n="sortRoi">ROI %</option>
+          <option value="spread" data-i18n="sortSpread">Raw Spread</option>
+          <option value="resale" data-i18n="sortResale">Resale Value</option>
+          <option value="buy" data-i18n="sortBuy">Buy Low</option>
+          <option value="year" data-i18n="sortYear">Release Year</option>
+          <option value="name" data-i18n="sortName">Card Name</option>
         </select>
         <select id="sortDir" class="sort-select small neu-well custom-select">
-          <option value="desc" selected>Desc</option>
-          <option value="asc">Asc</option>
+          <option value="desc" selected data-i18n="sortDesc">Desc</option>
+          <option value="asc" data-i18n="sortAsc">Asc</option>
         </select>
         <select id="pageLimit" class="sort-select small neu-well custom-select hide-xs">
           <option value="100">100</option>
@@ -294,15 +320,15 @@
         <table>
           <thead>
             <tr>
-              <th>Card</th>
-              <th>Expansion</th>
-              <th class="r">Year</th>
-              <th class="r">Low</th>
-              <th class="r">Resale</th>
-              <th class="r">Avg 7 / 30</th>
-              <th class="r">Net Profit</th>
+              <th data-i18n="thCard">Card</th>
+              <th data-i18n="thSet">Expansion</th>
+              <th class="r" data-i18n="thYear">Year</th>
+              <th class="r" data-i18n="thLow">Low</th>
+              <th class="r" data-i18n="thResale">Resale</th>
+              <th class="r" data-i18n="thAvg">Avg 7 / 30</th>
+              <th class="r" data-i18n="thProfit">Net Profit</th>
               <th class="r">ROI</th>
-              <th class="r">Buy / Sell / Cardmarket</th>
+              <th class="r" data-i18n="thActions">Buy / Sell / Cardmarket</th>
             </tr>
           </thead>
           <tbody id="cardsBody">
@@ -313,90 +339,70 @@
     </section>
   </main>
 
-  <main class="watchlist-view hidden" id="viewWatchlist">
+  <main class="subpage-view hidden" id="viewFavorites">
     <div class="watchlist-bar neu-raised">
       <div>
-        <h2>Verified Flip Watchlist</h2>
-        <p class="muted">Saved locally on this device against live GD, EX, and NM offers.</p>
+        <h2><span class="tab-star" aria-hidden="true">&#9733;</span> <span data-i18n="favHeading">Favorite Cards</span></h2>
+        <p class="muted" data-i18n="favSub">Tap any row to expand card photo, full prices, and live condition links.</p>
       </div>
-      <button class="btn blue" id="btnExportCsv">Export CSV</button>
+      <div class="subbar-actions">
+        <div class="search-pill neu-well fav-search">
+          <input type="text" id="favSearch" data-i18n-ph="phFavSearch" placeholder="Filter favorites..." />
+        </div>
+        <button type="button" class="btn neu-raised small" id="btnExportFavCsv" data-i18n="btnExportCsv">Export CSV</button>
+        <button type="button" class="btn neu-raised small" id="btnClearFavs" data-i18n="btnClear">Clear</button>
+      </div>
     </div>
     <div class="table-wrap neu-raised">
       <table>
         <thead>
           <tr>
-            <th>Card</th>
-            <th>Expansion</th>
-            <th class="r">Buy</th>
-            <th class="r">Sell</th>
-            <th class="r">Net Profit</th>
+            <th data-i18n="thCard">Card</th>
+            <th data-i18n="thSet">Expansion</th>
+            <th class="r" data-i18n="thYear">Year</th>
+            <th class="r" data-i18n="thLow">Low</th>
+            <th class="r" data-i18n="thResale">Resale</th>
+            <th class="r" data-i18n="thAvg">Avg 7 / 30</th>
+            <th class="r" data-i18n="thProfit">Net Profit</th>
             <th class="r">ROI</th>
-            <th>Notes</th>
-            <th class="r">Actions</th>
+            <th class="r" data-i18n="thActions">Buy / Sell / Cardmarket</th>
           </tr>
         </thead>
-        <tbody id="watchBody">
-          <tr><td colspan="8" class="empty">No verified cards saved yet.</td></tr>
+        <tbody id="favBody">
+          <tr><td colspan="9" class="empty" data-i18n="favEmpty">No favorite cards starred yet. Click ★ on any card.</td></tr>
         </tbody>
       </table>
     </div>
   </main>
 
-  <div class="drawer-backdrop hidden" id="drawerBackdrop">
-    <div class="drawer">
-      <div class="drawer-head">
-        <div>
-          <h3 id="dTitle">Card Title</h3>
-          <div class="muted" id="dSub">Expansion &bull; Year</div>
-        </div>
-        <button class="btn neu-raised small" id="dClose">Close</button>
+  <main class="subpage-view hidden" id="viewWatchlist">
+    <div class="watchlist-bar neu-raised">
+      <div>
+        <h2 data-i18n="watchHeading">Verified Flip Watchlist</h2>
+        <p class="muted" data-i18n="watchSub">Saved Buy / Sell targets stored locally on this device.</p>
       </div>
-
-      <div class="drawer-top">
-        <div class="card-art-wrap neu-well">
-          <img id="dImg" alt="" class="card-art hidden" />
-          <div id="dNoImg" class="card-art-placeholder">No Art</div>
-        </div>
-        <div class="drawer-metrics">
-          <div class="metric-grid" id="dMetrics"></div>
-          <div class="cond-links" id="dLinks"></div>
-        </div>
-      </div>
-
-      <div class="neu-raised calc-box">
-        <h4>Extract Live Listings</h4>
-        <p class="muted small-txt">Open a condition tab, copy the offers table text/HTML, and paste below.</p>
-        <textarea id="pasteOffers" class="neu-well" rows="3" placeholder="Paste Cardmarket listings text or HTML..."></textarea>
-        <div class="paste-actions">
-          <button class="btn blue small" id="btnParseOffers">Extract GD / EX / NM</button>
-          <span class="muted small-txt" id="parseStatus"></span>
-        </div>
-      </div>
-
-      <div class="neu-raised calc-box">
-        <h4>Restoration Spread</h4>
-        <div class="two-col" style="margin-top:0">
-          <label class="field">
-            <span id="cBuyLbl">Buy GD (&euro;)</span>
-            <input type="number" id="cBuy" class="neu-well" step="0.01" min="0" />
-          </label>
-          <label class="field">
-            <span id="cSellLbl">Sell NM (&euro;)</span>
-            <input type="number" id="cSell" class="neu-well" step="0.01" min="0" />
-          </label>
-        </div>
-        <div class="profit-summary neu-well" id="cSummary"></div>
-        <div id="cCondBadges" class="cond-links"></div>
-        <label class="field">
-          <span>Inspection Notes</span>
-          <input type="text" id="cNotes" class="neu-well" placeholder="e.g. Clean front, edge whitening" />
-        </label>
-        <div class="drawer-footer">
-          <button class="btn blue" id="btnSaveWatch">Save Flip Target</button>
-        </div>
-      </div>
+      <button type="button" class="btn blue small" id="btnExportCsv" data-i18n="btnExportCsv">Export CSV</button>
     </div>
-  </div>
+    <div class="table-wrap neu-raised">
+      <table>
+        <thead>
+          <tr>
+            <th data-i18n="thCard">Card</th>
+            <th data-i18n="thSet">Expansion</th>
+            <th class="r" data-i18n="lblBuyShort">Buy</th>
+            <th class="r" data-i18n="lblSellShort">Sell</th>
+            <th class="r" data-i18n="thProfit">Net Profit</th>
+            <th class="r">ROI</th>
+            <th data-i18n="thNotes">Notes</th>
+            <th class="r" data-i18n="thWatchAct">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="watchBody">
+          <tr><td colspan="8" class="empty" data-i18n="watchEmpty">No verified cards saved yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
 
   <div id="toastHost" class="toast-host" aria-live="polite"></div>
 

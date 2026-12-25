@@ -3,41 +3,248 @@ const $ = (id) => document.getElementById(id);
 const CC_BASE = 'https://raw.githubusercontent.com/cardcorpus/pokemon-card-dataset/main/v1';
 const WATCH_KEY = 'cm_restore_watchlist_v2';
 const WATCH_V1_KEY = 'cm_restore_watchlist_v1';
+const FAV_KEY = 'cm_screener_favorites_v1';
 const FILTER_KEY = 'cm_screener_filters_v1';
+const THEME_KEY = 'cm_screener_theme_v1';
+const LANG_KEY = 'cm_screener_lang_v1';
 const IDB_NAME = 'cm_screener_db';
 const IDB_STORE = 'kv';
 const IDB_BUNDLE_KEY = 'catalog_bundle_v1';
+
+const COND_ORDER = ['1', '2', '3', '4', '5', '6', '7'];
 const COND_MAP = {
-  '1': { code: 'MT', label: 'Mint' },
-  '2': { code: 'NM', label: 'Near Mint' },
-  '3': { code: 'EX', label: 'Excellent' },
-  '4': { code: 'GD', label: 'Good' },
-  '5': { code: 'LP', label: 'Light Played' },
-  '6': { code: 'PL', label: 'Played' },
-  '7': { code: 'PO', label: 'Poor' },
+  '1': { code: 'MT', en: 'Mint', fr: 'Neuve' },
+  '2': { code: 'NM', en: 'Near Mint', fr: 'Presque neuve' },
+  '3': { code: 'EX', en: 'Excellent', fr: 'Excellente' },
+  '4': { code: 'GD', en: 'Good', fr: 'Bonne' },
+  '5': { code: 'LP', en: 'Light Played', fr: 'Légèrement jouée' },
+  '6': { code: 'PL', en: 'Played', fr: 'Jouée' },
+  '7': { code: 'PO', en: 'Poor', fr: 'Médiocre' },
+};
+
+const I18N = {
+  en: {
+    brandTitle: 'Cardmarket Screener',
+    tabScreener: 'Screener',
+    tabFavorites: 'Favorites',
+    tabWatchlist: 'Watchlist',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    btnFilters: 'Filters',
+    btnReset: 'Reset',
+    btnReload: 'Reload',
+    btnDone: 'Done',
+    btnAll: 'All',
+    btnClear: 'Clear',
+    btnExportCsv: 'Export CSV',
+    secEra: 'Release Era',
+    lblYearMin: 'Year Min',
+    lblYearMax: 'Year Max',
+    secSpread: 'Spread & Floor',
+    lblMinProfit: 'Min Net Profit (€)',
+    lblMinRoi: 'Min ROI (%)',
+    lblBuyMin: 'Buy Min (€)',
+    lblBuyMax: 'Buy Max (€)',
+    lblMinResale: 'Min Resale (€)',
+    lblFee: 'Fee (%)',
+    lblRestore: 'Restore (€)',
+    secValuation: 'Valuation',
+    lblBenchmark: 'Resale Benchmark',
+    lblVariant: 'Variant',
+    varNormal: 'Normal',
+    varBest: 'Best',
+    lblLinkLang: 'Cardmarket Link Language',
+    optAllLang: 'All Languages',
+    swOutliers: 'Filter spike outliers (≤2.5x)',
+    swLiquid: 'Require Avg7 & Avg30',
+    swUnmapped: 'Unmapped sets',
+    secCatalogLang: 'Catalog Language',
+    secExpansions: 'Expansions',
+    phExpSearch: 'Filter expansion...',
+    phCardSearch: 'Search card or set...',
+    phFavSearch: 'Filter favorites...',
+    kpiSpread: 'Top Spread',
+    kpiFloor: 'Median Floor',
+    kpiSample: 'Sample',
+    kpiMatchedLbl: 'matched singles',
+    lblBuyShort: 'Buy',
+    lblSellShort: 'Sell',
+    sortProfit: 'Est. Profit',
+    sortRoi: 'ROI %',
+    sortSpread: 'Raw Spread',
+    sortResale: 'Resale Value',
+    sortBuy: 'Buy Low',
+    sortYear: 'Release Year',
+    sortName: 'Card Name',
+    sortDesc: 'Desc',
+    sortAsc: 'Asc',
+    thCard: 'Card',
+    thSet: 'Expansion',
+    thYear: 'Year',
+    thLow: 'Low',
+    thResale: 'Resale',
+    thAvg: 'Avg 7 / 30',
+    thProfit: 'Net Profit',
+    thActions: 'Buy / Sell / Cardmarket',
+    thNotes: 'Notes',
+    thWatchAct: 'Actions',
+    favHeading: 'Favorite Cards',
+    favSub: 'Tap any row to expand card photo, full prices, and live condition links.',
+    favEmpty: 'No favorite cards starred yet. Click ★ on any card.',
+    watchHeading: 'Verified Flip Watchlist',
+    watchSub: 'Saved Buy / Sell targets stored locally on this device.',
+    watchEmpty: 'No verified cards saved yet.',
+    priceTitle: 'Official Cardmarket Prices',
+    condTitle: 'Conditions & Live Sellers',
+    condNote: "Cardmarket's daily public price feed only includes aggregate Low / Avg / Trend (per-condition floors require opening Cardmarket directly).",
+    openCond: 'Live ↗',
+    buyBadge: 'BUY',
+    sellBadge: 'SELL',
+    saveFlip: 'Save to Watchlist',
+    notesPh: 'Inspection / condition notes...',
+    noArt: 'No Artwork',
+    loadingArt: 'Loading image...',
+    detailsBtn: 'Details',
+    hideBtn: 'Close',
+    colMetric: 'Metric',
+    colNormal: 'Normal',
+    colHolo: 'Holo / Rev',
+    mLow: 'Low (Cheapest)',
+    mAvg1: 'Avg 1d',
+    mAvg7: 'Avg 7d',
+    mAvg30: 'Avg 30d',
+    mTrend: 'Trend',
+    mAvgAll: 'Overall Avg',
+    mProfit: 'Est. Net Profit',
+    mRoi: 'Est. ROI',
+  },
+  fr: {
+    brandTitle: 'Cardmarket Screener',
+    tabScreener: 'Analyse',
+    tabFavorites: 'Favoris',
+    tabWatchlist: 'Suivi',
+    themeLight: 'Clair',
+    themeDark: 'Sombre',
+    btnFilters: 'Filtres',
+    btnReset: 'Réinit.',
+    btnReload: 'Actualiser',
+    btnDone: 'OK',
+    btnAll: 'Tous',
+    btnClear: 'Vider',
+    btnExportCsv: 'Exporter CSV',
+    secEra: 'Époque de sortie',
+    lblYearMin: 'Année Min',
+    lblYearMax: 'Année Max',
+    secSpread: 'Marge & Plancher',
+    lblMinProfit: 'Profit Net Min (€)',
+    lblMinRoi: 'ROI Min (%)',
+    lblBuyMin: 'Achat Min (€)',
+    lblBuyMax: 'Achat Max (€)',
+    lblMinResale: 'Revente Min (€)',
+    lblFee: 'Frais (%)',
+    lblRestore: 'Restaur. (€)',
+    secValuation: 'Évaluation',
+    lblBenchmark: 'Référence Revente',
+    lblVariant: 'Variante',
+    varNormal: 'Normale',
+    varBest: 'Meilleure',
+    lblLinkLang: 'Langue des liens Cardmarket',
+    optAllLang: 'Toutes les langues',
+    swOutliers: 'Filtrer les pics (≤2.5x)',
+    swLiquid: 'Exiger Moy7 & Moy30',
+    swUnmapped: 'Sets non mappés',
+    secCatalogLang: 'Langue du catalogue',
+    secExpansions: 'Extensions',
+    phExpSearch: 'Filtrer une extension...',
+    phCardSearch: 'Chercher carte ou set...',
+    phFavSearch: 'Filtrer les favoris...',
+    kpiSpread: 'Top Marge',
+    kpiFloor: 'Plancher Médian',
+    kpiSample: 'Résultats',
+    kpiMatchedLbl: 'cartes trouvées',
+    lblBuyShort: 'Achat',
+    lblSellShort: 'Vente',
+    sortProfit: 'Profit Est.',
+    sortRoi: 'ROI %',
+    sortSpread: 'Écart Brut',
+    sortResale: 'Prix Revente',
+    sortBuy: 'Prix Min',
+    sortYear: 'Année',
+    sortName: 'Nom',
+    sortDesc: 'Décr.',
+    sortAsc: 'Crois.',
+    thCard: 'Carte',
+    thSet: 'Extension',
+    thYear: 'Année',
+    thLow: 'Min',
+    thResale: 'Revente',
+    thAvg: 'Moy 7 / 30',
+    thProfit: 'Profit Net',
+    thActions: 'Achat / Vente / Cardmarket',
+    thNotes: 'Notes',
+    thWatchAct: 'Actions',
+    favHeading: 'Cartes Favorites',
+    favSub: 'Touchez une carte pour voir sa photo, ses prix officiels et ses états en direct.',
+    favEmpty: 'Aucune carte en favori. Cliquez sur ★ sur une carte.',
+    watchHeading: 'Suivi Achats / Reventes',
+    watchSub: 'Cibles enregistrées localement sur cet appareil.',
+    watchEmpty: 'Aucune carte enregistrée.',
+    priceTitle: 'Prix Officiels Cardmarket',
+    condTitle: 'États & Offres en Direct',
+    condNote: "Le flux public quotidien Cardmarket fournit uniquement Min / Moy / Tendance globaux (les prix par état s'ouvrent directement sur Cardmarket).",
+    openCond: 'Voir ↗',
+    buyBadge: 'ACHAT',
+    sellBadge: 'VENTE',
+    saveFlip: 'Ajouter au suivi',
+    notesPh: 'Notes état / défauts...',
+    noArt: 'Pas d\'image',
+    loadingArt: 'Chargement...',
+    detailsBtn: 'Détails',
+    hideBtn: 'Fermer',
+    colMetric: 'Indice',
+    colNormal: 'Normale',
+    colHolo: 'Holo / Rev',
+    mLow: 'Min (Moins cher)',
+    mAvg1: 'Moy 1j',
+    mAvg7: 'Moy 7j',
+    mAvg30: 'Moy 30j',
+    mTrend: 'Tendance',
+    mAvgAll: 'Moy. Globale',
+    mProfit: 'Profit Net Est.',
+    mRoi: 'ROI Est.',
+  },
 };
 
 const state = {
   meta: null,
   expansions: [],
   catalog: [],
+  byId: new Map(),
   setDetailsCache: new Map(),
   selectedCatalogs: new Set(['english']),
   selectedExpIds: new Set(),
   items: [],
   totalHits: 0,
+  favorites: [],
+  favIds: new Set(),
   watchlist: [],
-  activeCard: null,
-  parsedBuckets: {},
+  expandedId: null,
+  expandedScope: null,
+  theme: 'dark',
+  lang: 'en',
   storageWarned: false,
   fetchTimer: null,
 };
+
+function t(key) {
+  return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+}
 
 function notify(title, msg = '', opts = {}) {
   const host = $('toastHost');
   if (!host) return;
   const type = opts.type || 'info';
-  const duration = opts.duration !== undefined ? opts.duration : (type === 'err' ? 0 : 4200);
+  const duration = opts.duration !== undefined ? opts.duration : (type === 'err' ? 0 : 3800);
   if (opts.key) {
     const prev = host.querySelector(`[data-tkey="${CSS.escape(opts.key)}"]`);
     if (prev) prev.remove();
@@ -148,7 +355,9 @@ async function fetchJsonWithRetry(url, { tries = 3, timeoutMs = 15000 } = {}) {
 
 function getCondInfo(elId, fallbackVal) {
   const val = $(elId)?.value || fallbackVal;
-  return { val, ...(COND_MAP[val] || COND_MAP['4']) };
+  const info = COND_MAP[val] || COND_MAP['4'];
+  const label = state.lang === 'fr' ? info.fr : info.en;
+  return { val, code: info.code, label };
 }
 
 function fmtEur(v) {
@@ -171,9 +380,10 @@ function escHtml(s) {
 }
 
 function cmUrl(idProduct, minCond) {
-  const en = $('englishOnlyLinks').checked ? '&language=1' : '';
+  const lang = $('linkLang')?.value ?? '1';
+  const langQ = lang ? `&language=${encodeURIComponent(lang)}` : '';
   const mc = minCond ? `&minCondition=${minCond}` : '';
-  return `https://www.cardmarket.com/en/Pokemon/Products?idProduct=${idProduct}${mc}${en}`;
+  return `https://www.cardmarket.com/en/Pokemon/Products?idProduct=${idProduct}${mc}${langQ}`;
 }
 
 function paintSliderTrack(r) {
@@ -181,11 +391,60 @@ function paintSliderTrack(r) {
   const max = parseFloat(r.max || '100');
   const val = parseFloat(r.value || '0');
   const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
-  r.style.background = `linear-gradient(90deg, #1877db 0%, #2f92f6 ${pct}%, #171a1e ${pct}%, #171a1e 100%)`;
+  const well = getComputedStyle(document.documentElement).getPropertyValue('--well').trim() || '#171a1e';
+  const blueHi = getComputedStyle(document.documentElement).getPropertyValue('--blue-hi').trim() || '#2f92f6';
+  const blueLo = getComputedStyle(document.documentElement).getPropertyValue('--blue').trim() || '#1877db';
+  r.style.background = `linear-gradient(90deg, ${blueLo} 0%, ${blueHi} ${pct}%, ${well} ${pct}%, ${well} 100%)`;
 }
 
 function refreshAllSliders() {
   document.querySelectorAll('input[type="range"]').forEach(paintSliderTrack);
+}
+
+function applyTheme(theme) {
+  state.theme = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = state.theme;
+  const meta = $('metaThemeColor');
+  if (meta) meta.setAttribute('content', state.theme === 'light' ? '#e7ecf3' : '#1e2125');
+  const icon = $('themeIcon');
+  const lbl = $('themeLabel');
+  if (icon) icon.innerHTML = state.theme === 'dark' ? '&#9788;' : '&#9790;';
+  if (lbl) lbl.textContent = state.theme === 'dark' ? t('themeLight') : t('themeDark');
+  safeStorageSet(THEME_KEY, state.theme);
+  refreshAllSliders();
+}
+
+function applyLanguage(lang) {
+  state.lang = lang === 'fr' ? 'fr' : 'en';
+  document.documentElement.lang = state.lang;
+  if ($('btnLangToggle')) $('btnLangToggle').textContent = state.lang.toUpperCase();
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const k = el.dataset.i18n;
+    if (k) el.textContent = t(k);
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach((el) => {
+    const k = el.dataset.i18nPh;
+    if (k) el.setAttribute('placeholder', t(k));
+  });
+
+  if ($('themeLabel')) {
+    $('themeLabel').textContent = state.theme === 'dark' ? t('themeLight') : t('themeDark');
+  }
+
+  for (const selId of ['buyCond', 'sellCond']) {
+    const sel = $(selId);
+    if (!sel) continue;
+    Array.from(sel.options).forEach((opt) => {
+      const info = COND_MAP[opt.value];
+      if (info) opt.textContent = `${info.code} · ${state.lang === 'fr' ? info.fr : info.en}`;
+    });
+  }
+
+  safeStorageSet(LANG_KEY, state.lang);
+  renderCardsTable();
+  renderFavorites();
+  renderWatchlist();
 }
 
 function bindSliderPair(rangeId, numId, maxClamp) {
@@ -219,10 +478,11 @@ function applyCatalogBundle(meta, exps, packed) {
   const sets = packed.sets || [];
   const rows = packed.rows;
   const unpacked = new Array(rows.length);
+  const byId = new Map();
   for (let i = 0; i < rows.length; i++) {
     const a = rows[i];
     const s = sets[a[2]] || [];
-    unpacked[i] = {
+    const rec = {
       id: a[0],
       name: a[1],
       nameLow: String(a[1] || '').toLowerCase(),
@@ -246,12 +506,17 @@ function applyCatalogBundle(meta, exps, packed) {
       avgH: a[11],
       avg7H: a[12],
       avg30H: a[13],
+      avg1: a[14] ?? null,
+      avg1H: a[15] ?? null,
     };
+    unpacked[i] = rec;
+    byId.set(rec.id, rec);
   }
 
   state.meta = meta || {};
   state.expansions = exps;
   state.catalog = unpacked;
+  state.byId = byId;
 
   const minY = state.meta.minYear || 1995;
   const maxY = state.meta.maxYear || 2026;
@@ -271,6 +536,7 @@ function applyCatalogBundle(meta, exps, packed) {
   renderCatalogChips();
   renderExpansions();
   runQuery();
+  renderFavorites();
 }
 
 async function bootData(bust = false) {
@@ -318,7 +584,7 @@ async function bootData(bust = false) {
 
     $('syncBar').style.width = '100%';
     $('syncMsg').textContent = `Load error: ${err.message}`;
-    $('cardsBody').innerHTML = `<tr><td colspan="9" class="empty">Failed to load catalog (${escHtml(err.message)}). <button type="button" class="cond-link verify-btn" id="btnRetryLoad">Retry</button></td></tr>`;
+    $('cardsBody').innerHTML = `<tr><td colspan="9" class="empty">Failed to load catalog (${escHtml(err.message)}). <button type="button" class="cond-link expand-btn" id="btnRetryLoad">Retry</button></td></tr>`;
     const rbtn = $('btnRetryLoad');
     if (rbtn) rbtn.onclick = () => bootData(true);
     notify('Catalog load failed', err.message, {
@@ -344,6 +610,7 @@ function renderCatalogChips() {
       else state.selectedCatalogs.add(c);
       renderCatalogChips();
       renderExpansions();
+      saveFilters();
       scheduleQuery(40);
     };
     wrap.appendChild(el);
@@ -427,13 +694,30 @@ function evalVariant(low, trend, avg, avg7, avg30, resaleMode, feePct, extraCost
   return {
     buy: Math.round(low * 100) / 100,
     resale: Math.round(resale * 100) / 100,
-    trend,
-    avg,
-    avg7,
-    avg30,
     spread: Math.round((resale - low) * 100) / 100,
     profit: Math.round(profit * 100) / 100,
     roi: Math.round(roi * 10) / 10,
+  };
+}
+
+function enrichRawRecord(r, chosenLabel = 'Normal', evalRes = null) {
+  const feePct = Math.max(0, Math.min(50, parseFloat($('feePct')?.value || '5') || 0));
+  const extraCost = Math.max(0, parseFloat($('extraCost')?.value || '0') || 0);
+  const resaleMode = $('resaleMode')?.value || 'conservative';
+  const fallback = evalRes || (
+    chosenLabel === 'Holo'
+      ? evalVariant(r.lowH, r.trendH, r.avgH, r.avg7H, r.avg30H, resaleMode, feePct, extraCost, false, false)
+      : evalVariant(r.low, r.trend, r.avg, r.avg7, r.avg30, resaleMode, feePct, extraCost, false, false)
+  ) || evalVariant(r.low ?? r.lowH, r.trend ?? r.trendH, r.avg ?? r.avgH, r.avg7 ?? r.avg7H, r.avg30 ?? r.avg30H, resaleMode, feePct, extraCost, false, false)
+    || { buy: r.low ?? r.lowH ?? 0, resale: r.trend ?? r.avg30 ?? 0, spread: 0, profit: 0, roi: 0 };
+
+  return {
+    id: r.id, name: r.name, eid: r.eid, setId: r.setId, ccId: r.ccId,
+    set: r.set, era: r.era, cat: r.cat, year: r.year, date: r.date,
+    variant: chosenLabel,
+    low: r.low, avg: r.avg, trend: r.trend, avg1: r.avg1 ?? null, avg7: r.avg7, avg30: r.avg30,
+    lowH: r.lowH, avgH: r.avgH, trendH: r.trendH, avg1H: r.avg1H ?? null, avg7H: r.avg7H, avg30H: r.avg30H,
+    ...fallback,
   };
 }
 
@@ -501,11 +785,7 @@ function runQuery() {
     if (chosen.profit < minProfit) continue;
     if (chosen.roi < minRoi) continue;
 
-    hits.push({
-      id: r.id, name: r.name, eid: r.eid, setId: r.setId, ccId: r.ccId,
-      set: r.set, era: r.era, cat: r.cat, year: r.year, date: r.date,
-      variant: chosenLabel, ...chosen,
-    });
+    hits.push(enrichRawRecord(r, chosenLabel, chosen));
   }
 
   const mul = desc ? -1 : 1;
@@ -571,305 +851,427 @@ function updateKpis() {
     .join('');
 }
 
+function buildRowHtml(c, isExpanded) {
+  const buyInfo = getCondInfo('buyCond', '4');
+  const sellInfo = getCondInfo('sellCond', '2');
+  const isHolo = c.variant === 'Holo';
+  const isFav = state.favIds.has(c.id);
+  const parsed = splitCardName(c.name);
+  const activeAvg7 = isHolo ? (c.avg7H ?? c.avg7) : c.avg7;
+  const activeAvg30 = isHolo ? (c.avg30H ?? c.avg30) : c.avg30;
+  const mStats = `${t('thLow')} ${fmtEur(c.buy)} · ${t('thResale')} ${fmtEur(c.resale)} · ${c.year || '?'}`;
+
+  return `
+    <td>
+      <div class="card-title-wrap">
+        <button type="button" class="star-btn ${isFav ? 'on' : ''}" data-star="${c.id}" aria-label="Toggle favorite" title="${isFav ? 'Remove favorite' : 'Add to favorites'}">${isFav ? '&#9733;' : '&#9734;'}</button>
+        <div class="card-title-cell">
+          <div class="card-title-row">
+            <span class="card-main">${escHtml(parsed.base)}</span>
+            ${isHolo ? '<span class="var-pill holo">Holo</span>' : ''}
+            <span class="exp-caret" aria-hidden="true">${isExpanded ? '&#9652;' : '&#9662;'}</span>
+          </div>
+          ${parsed.tags ? `<div class="card-tags">${escHtml(parsed.tags)}</div>` : ''}
+        </div>
+      </div>
+    </td>
+    <td>${escHtml(c.set)}</td>
+    <td class="r muted">${c.year || '-'}</td>
+    <td class="r">${fmtEur(c.buy)}</td>
+    <td class="r">${fmtEur(c.resale)}</td>
+    <td class="r muted avg-stack"><div>${fmtEur(activeAvg7)}</div><div>${fmtEur(activeAvg30)}</div></td>
+    <td class="r profit-num">${c.profit >= 0 ? '+' : ''}${fmtEur(c.profit)}</td>
+    <td class="r roi-num">${c.roi.toFixed(1)}%</td>
+    <td class="r" data-mstats="${escHtml(mStats)}">
+      <div class="act-group">
+        <a class="cond-link buy-act" href="${cmUrl(c.id, buyInfo.val)}" target="_blank" rel="noopener">${t('lblBuyShort')} ${buyInfo.code}</a>
+        <a class="cond-link sell-act" href="${cmUrl(c.id, sellInfo.val)}" target="_blank" rel="noopener">${t('lblSellShort')} ${sellInfo.code}</a>
+        <a class="cond-link cm-act" href="${cmUrl(c.id, '')}" target="_blank" rel="noopener">Cardmarket ↗</a>
+        <button type="button" class="cond-link expand-btn" data-toggle="${c.id}">${isExpanded ? t('hideBtn') : t('detailsBtn')}</button>
+      </div>
+    </td>
+  `;
+}
+
+async function populateExpandArt(expandRoot, card) {
+  const img = expandRoot.querySelector('.exp-art-img');
+  const noImg = expandRoot.querySelector('.card-art-placeholder');
+  const subEl = expandRoot.querySelector('.exp-sub');
+  const parsed = splitCardName(card.name);
+
+  if (!card.setId) {
+    if (noImg) noImg.textContent = t('noArt');
+    return;
+  }
+  try {
+    let setData = state.setDetailsCache.get(card.setId);
+    if (!setData) {
+      setData = await fetchJsonWithRetry(`${CC_BASE}/sets/${card.setId}.json`, { tries: 2, timeoutMs: 8000 });
+      state.setDetailsCache.set(card.setId, setData);
+    }
+    if (!expandRoot.isConnected) return;
+    if (setData && Array.isArray(setData.cards)) {
+      let cinfo = card.ccId ? setData.cards.find((x) => String(x.id || '') === String(card.ccId)) : null;
+      if (!cinfo) {
+        const baseQ = parsed.base.toLowerCase();
+        const matches = setData.cards.filter((x) => (x.name || '').trim().toLowerCase() === baseQ || (x.englishName || '').trim().toLowerCase() === baseQ);
+        if (matches.length) {
+          cinfo = matches.sort((a, b) => {
+            const sa = ((a.rarity || '').toLowerCase().includes('secret') ? 2 : 0) + ((a.rarity || '').toLowerCase().includes('holo') ? 1 : 0);
+            const sb = ((b.rarity || '').toLowerCase().includes('secret') ? 2 : 0) + ((b.rarity || '').toLowerCase().includes('holo') ? 1 : 0);
+            return sb - sa;
+          })[0];
+        }
+      }
+      if (cinfo) {
+        const numObj = cinfo.number;
+        const numStr = (typeof numObj === 'object' && numObj) ? (numObj.printed || numObj.short || cinfo.id) : (numObj || cinfo.id);
+        if (subEl && (cinfo.rarity || numStr)) {
+          subEl.textContent = `${card.set} #${numStr}${cinfo.rarity ? ' · ' + cinfo.rarity : ''} · ${card.year || '?'} · id=${card.id}`;
+        }
+        const picId = cinfo.picture?.front?.image || cinfo.picture?.image || (typeof cinfo.picture === 'string' ? cinfo.picture : null);
+        if (picId && img) {
+          img.onload = () => {
+            if (expandRoot.isConnected) {
+              img.classList.remove('hidden');
+              if (noImg) noImg.classList.add('hidden');
+            }
+          };
+          img.onerror = () => {
+            img.classList.add('hidden');
+            if (noImg) {
+              noImg.textContent = t('noArt');
+              noImg.classList.remove('hidden');
+            }
+          };
+          img.src = `https://img.cardcorpus.com/s1/480/${picId}.avif`;
+          return;
+        }
+      }
+    }
+    if (noImg) noImg.textContent = t('noArt');
+  } catch (e) {
+    if (expandRoot.isConnected && noImg) noImg.textContent = t('noArt');
+  }
+}
+
+function buildExpandTr(card, scope) {
+  const parsed = splitCardName(card.name);
+  const buyInfo = getCondInfo('buyCond', '4');
+  const sellInfo = getCondInfo('sellCond', '2');
+  const isFav = state.favIds.has(card.id);
+  const existingWatch = state.watchlist.find((w) => w.id === card.id);
+  const hasHolo = card.lowH != null || card.trendH != null || card.avg30H != null || card.avg7H != null || card.avg1H != null || card.avgH != null;
+
+  const trExp = document.createElement('tr');
+  trExp.className = 'expand-row';
+  trExp.dataset.expandId = String(card.id);
+
+  const condRowsHtml = COND_ORDER.map((cid) => {
+    const info = COND_MAP[cid];
+    const lbl = state.lang === 'fr' ? info.fr : info.en;
+    const isBuy = cid === buyInfo.val;
+    const isSell = cid === sellInfo.val;
+    return `
+      <div class="cond-row ${isBuy || isSell ? 'is-active' : ''}">
+        <div class="cond-row-l">
+          <span class="cond-code">${info.code}</span>
+          <span class="cond-name">${escHtml(lbl)}</span>
+          ${isBuy ? `<span class="var-pill buy-tag">${t('buyBadge')}</span>` : ''}
+          ${isSell ? `<span class="var-pill sell-tag">${t('sellBadge')}</span>` : ''}
+        </div>
+        <a class="cond-link" href="${cmUrl(card.id, cid)}" target="_blank" rel="noopener">${t('openCond')}</a>
+      </div>
+    `;
+  }).join('');
+
+  trExp.innerHTML = `
+    <td colspan="9">
+      <div class="expand-card">
+        <div class="expand-head">
+          <div class="expand-head-left">
+            <h3>${escHtml(parsed.base)}${card.variant === 'Holo' ? ' (Holo)' : ''}</h3>
+            <div class="muted exp-sub">${escHtml(card.set)} · ${card.year || '?'} · id=${card.id}</div>
+          </div>
+          <div class="expand-head-acts">
+            <button type="button" class="btn small neu-raised star-btn ${isFav ? 'on' : ''}" data-star="${card.id}" style="width:auto;padding:4px 10px;gap:5px">
+              <span>${isFav ? '&#9733;' : '&#9734;'}</span>
+              <span>${t('tabFavorites')}</span>
+            </button>
+            <a class="cond-link cm-act" href="${cmUrl(card.id, '')}" target="_blank" rel="noopener">Cardmarket ↗</a>
+            <button type="button" class="btn small neu-raised exp-close">${t('hideBtn')}</button>
+          </div>
+        </div>
+
+        <div class="expand-grid">
+          <div class="exp-art-col">
+            <div class="card-art-wrap neu-well">
+              <img alt="${escHtml(parsed.base)}" class="card-art exp-art-img hidden" />
+              <div class="card-art-placeholder">${t('loadingArt')}</div>
+            </div>
+          </div>
+
+          <div class="exp-panel-box neu-raised">
+            <div class="exp-panel-title">
+              <span>${t('priceTitle')}</span>
+              <span class="var-pill ${card.variant === 'Holo' ? 'holo' : ''}">${card.variant || 'Normal'}</span>
+            </div>
+            <table class="pg-table">
+              <thead>
+                <tr>
+                  <th>${t('colMetric')}</th>
+                  <th class="r">${t('colNormal')}</th>
+                  ${hasHolo ? `<th class="r">${t('colHolo')}</th>` : ''}
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>${t('mLow')}</td><td class="r">${fmtEur(card.low)}</td>${hasHolo ? `<td class="r">${fmtEur(card.lowH)}</td>` : ''}</tr>
+                <tr><td>${t('mAvg1')}</td><td class="r">${fmtEur(card.avg1)}</td>${hasHolo ? `<td class="r">${fmtEur(card.avg1H)}</td>` : ''}</tr>
+                <tr><td>${t('mAvg7')}</td><td class="r">${fmtEur(card.avg7)}</td>${hasHolo ? `<td class="r">${fmtEur(card.avg7H)}</td>` : ''}</tr>
+                <tr><td>${t('mAvg30')}</td><td class="r">${fmtEur(card.avg30)}</td>${hasHolo ? `<td class="r">${fmtEur(card.avg30H)}</td>` : ''}</tr>
+                <tr><td>${t('mTrend')}</td><td class="r">${fmtEur(card.trend)}</td>${hasHolo ? `<td class="r">${fmtEur(card.trendH)}</td>` : ''}</tr>
+                <tr><td>${t('mAvgAll')}</td><td class="r">${fmtEur(card.avg)}</td>${hasHolo ? `<td class="r">${fmtEur(card.avgH)}</td>` : ''}</tr>
+                <tr>
+                  <td><strong>${t('mProfit')}</strong></td>
+                  <td class="r profit-num" colspan="${hasHolo ? 2 : 1}">${card.profit >= 0 ? '+' : ''}${fmtEur(card.profit)} <span class="roi-num">(${card.roi.toFixed(1)}%)</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="exp-panel-box neu-raised exp-conds-col">
+            <div class="exp-panel-title">
+              <span>${t('condTitle')}</span>
+              <span class="blue-txt">${buyInfo.code} &rarr; ${sellInfo.code}</span>
+            </div>
+            <div class="cond-matrix">${condRowsHtml}</div>
+            <div class="cond-note">${t('condNote')}</div>
+          </div>
+        </div>
+
+        <div class="exp-watch-bar neu-well">
+          <label class="field">
+            <span>${t('lblBuyShort')} ${buyInfo.code} (€)</span>
+            <input type="number" step="0.01" min="0" class="neu-well exp-buy-in" value="${existingWatch?.buyPrice ?? card.buy}" />
+          </label>
+          <label class="field">
+            <span>${t('lblSellShort')} ${sellInfo.code} (€)</span>
+            <input type="number" step="0.01" min="0" class="neu-well exp-sell-in" value="${existingWatch?.sellPrice ?? card.resale}" />
+          </label>
+          <div class="exp-calc-res neu-raised"></div>
+          <label class="field">
+            <span>${t('thNotes')}</span>
+            <input type="text" class="neu-well exp-notes-in" value="${escHtml(existingWatch?.notes || '')}" placeholder="${t('notesPh')}" />
+          </label>
+          <button type="button" class="btn blue small exp-save-watch">${t('saveFlip')}</button>
+        </div>
+      </div>
+    </td>
+  `;
+
+  const buyIn = trExp.querySelector('.exp-buy-in');
+  const sellIn = trExp.querySelector('.exp-sell-in');
+  const notesIn = trExp.querySelector('.exp-notes-in');
+  const calcOut = trExp.querySelector('.exp-calc-res');
+
+  const refreshMiniCalc = () => {
+    const b = parseFloat(buyIn.value) || 0;
+    const s = parseFloat(sellIn.value) || 0;
+    const fee = parseFloat($('feePct')?.value || '5') || 0;
+    const extra = parseFloat($('extraCost')?.value || '0') || 0;
+    const cost = b + extra;
+    const net = b > 0 && s > 0 ? s * (1 - fee / 100) - cost : null;
+    const roi = net !== null && cost > 0 ? (net / cost) * 100 : null;
+    calcOut.innerHTML = net !== null
+      ? `<span class="profit-num">${net >= 0 ? '+' : ''}${fmtEur(net)}</span> <span class="roi-num">(${roi.toFixed(1)}%)</span>`
+      : '<span class="muted">-</span>';
+  };
+  refreshMiniCalc();
+  buyIn.addEventListener('input', refreshMiniCalc);
+  sellIn.addEventListener('input', refreshMiniCalc);
+
+  trExp.querySelector('.exp-save-watch').onclick = () => {
+    const b = parseFloat(buyIn.value);
+    const s = parseFloat(sellIn.value);
+    if (Number.isNaN(b) || Number.isNaN(s) || b <= 0 || s <= 0) {
+      notify('Invalid Buy / Sell price', 'Enter positive Buy and Sell prices before saving.', { type: 'err', key: 'save' });
+      return;
+    }
+    const fee = parseFloat($('feePct')?.value || '5') || 0;
+    const extra = parseFloat($('extraCost')?.value || '0') || 0;
+    const cost = b + extra;
+    const profit = Number((s * (1 - fee / 100) - cost).toFixed(2));
+    const roi = cost > 0 ? Number(((profit / cost) * 100).toFixed(1)) : null;
+    const payload = {
+      id: card.id, name: card.name, set: card.set, year: card.year,
+      buyCond: buyInfo.code, sellCond: sellInfo.code,
+      buyPrice: b, sellPrice: s, profit, roi,
+      notes: notesIn.value.trim(),
+    };
+    state.watchlist = [payload, ...state.watchlist.filter((x) => x.id !== card.id)];
+    persistWatchlist();
+    notify('Saved to Watchlist', `${parsed.base} (${buyInfo.code} → ${sellInfo.code}: ${profit >= 0 ? '+' : ''}${fmtEur(profit)})`, { type: 'ok', key: 'save' });
+  };
+
+  trExp.querySelector(`[data-star]`).onclick = (ev) => {
+    ev.stopPropagation();
+    toggleFavorite(card);
+  };
+  trExp.querySelector('.exp-close').onclick = () => {
+    state.expandedId = null;
+    state.expandedScope = null;
+    if (scope === 'favorites') renderFavorites();
+    else renderCardsTable();
+  };
+
+  populateExpandArt(trExp, card);
+  return trExp;
+}
+
+function toggleExpand(card, scope) {
+  if (state.expandedId === card.id && state.expandedScope === scope) {
+    state.expandedId = null;
+    state.expandedScope = null;
+  } else {
+    state.expandedId = card.id;
+    state.expandedScope = scope;
+  }
+  if (scope === 'favorites') renderFavorites();
+  else renderCardsTable();
+}
+
+function attachCardRowHandlers(tr, card, scope) {
+  tr.querySelector('[data-star]').onclick = (ev) => {
+    ev.stopPropagation();
+    toggleFavorite(card);
+  };
+  tr.querySelectorAll('a.cond-link').forEach((a) => {
+    a.onclick = (ev) => ev.stopPropagation();
+  });
+  tr.querySelector('[data-toggle]').onclick = (ev) => {
+    ev.stopPropagation();
+    toggleExpand(card, scope);
+  };
+  tr.onclick = () => toggleExpand(card, scope);
+}
+
 function renderCardsTable() {
   const tbody = $('cardsBody');
+  if (!tbody) return;
   if (!state.items.length) {
     const yMin = parseInt($('yearMinNum').value || '1995', 10);
     const yMax = parseInt($('yearMaxNum').value || '2030', 10);
     const lMin = parseFloat($('minLowNum').value || '0') || 0;
     const lMax = parseFloat($('maxLowNum').value || '10000') || 10000;
-    const hint = (yMin > yMax) ? 'Year Min is greater than Year Max. ' : (lMin > lMax ? 'Buy Min exceeds Buy Max. ' : '');
-    tbody.innerHTML = `<tr><td colspan="9" class="empty">${escHtml(hint)}No cards match these sliders. <button type="button" class="cond-link verify-btn" id="btnResetInline">Reset Filters</button></td></tr>`;
+    const hint = (yMin > yMax) ? 'Year Min > Year Max. ' : (lMin > lMax ? 'Buy Min > Buy Max. ' : '');
+    tbody.innerHTML = `<tr><td colspan="9" class="empty">${escHtml(hint)}No matching cards. <button type="button" class="cond-link expand-btn" id="btnResetInline">${t('btnReset')}</button></td></tr>`;
     const rbtn = $('btnResetInline');
     if (rbtn) rbtn.onclick = resetFilters;
     return;
   }
 
-  const buyInfo = getCondInfo('buyCond', '4');
-  const sellInfo = getCondInfo('sellCond', '2');
-
   tbody.innerHTML = '';
   const frag = document.createDocumentFragment();
   for (const c of state.items) {
+    const isExp = state.expandedId === c.id && state.expandedScope === 'screener';
     const tr = document.createElement('tr');
-    const isHolo = c.variant === 'Holo';
-    const parsed = splitCardName(c.name);
-    const mStats = `Low ${fmtEur(c.buy)} · Resale ${fmtEur(c.resale)} · ${c.year || '?'}`;
-    tr.innerHTML = `
-      <td>
-        <div class="card-title-cell">
-          <div class="card-title-row">
-            <a class="card-main" href="${cmUrl(c.id, '')}" target="_blank" rel="noopener" style="text-decoration:none" title="Open on Cardmarket">${escHtml(parsed.base)}</a>
-            ${isHolo ? '<span class="var-pill holo">Holo</span>' : ''}
-          </div>
-          ${parsed.tags ? `<div class="card-tags">${escHtml(parsed.tags)}</div>` : ''}
-        </div>
-      </td>
-      <td>${escHtml(c.set)}</td>
-      <td class="r muted">${c.year || '-'}</td>
-      <td class="r">${fmtEur(c.buy)}</td>
-      <td class="r">${fmtEur(c.resale)}</td>
-      <td class="r muted avg-stack"><div>${fmtEur(c.avg7)}</div><div>${fmtEur(c.avg30)}</div></td>
-      <td class="r profit-num">+${fmtEur(c.profit)}</td>
-      <td class="r roi-num">${c.roi.toFixed(1)}%</td>
-      <td class="r" data-mstats="${escHtml(mStats)}">
-        <div class="act-group">
-          <a class="cond-link buy-act" href="${cmUrl(c.id, buyInfo.val)}" target="_blank" rel="noopener" title="Buy ${buyInfo.label} on Cardmarket">Buy ${buyInfo.code}</a>
-          <a class="cond-link sell-act" href="${cmUrl(c.id, sellInfo.val)}" target="_blank" rel="noopener" title="Sell ${sellInfo.label} on Cardmarket">Sell ${sellInfo.code}</a>
-          <a class="cond-link cm-act" href="${cmUrl(c.id, '')}" target="_blank" rel="noopener" title="Official Cardmarket page">Cardmarket ↗</a>
-          <button class="cond-link verify-btn" data-verify="${c.id}">Verify</button>
-        </div>
-      </td>
-    `;
-    tr.querySelector('[data-verify]').onclick = () => openDrawer(c);
+    tr.className = 'card-row' + (isExp ? ' expanded' : '');
+    tr.dataset.id = String(c.id);
+    tr.innerHTML = buildRowHtml(c, isExp);
+    attachCardRowHandlers(tr, c, 'screener');
     frag.appendChild(tr);
+    if (isExp) frag.appendChild(buildExpandTr(c, 'screener'));
   }
   tbody.appendChild(frag);
 }
 
-function syncDrawerConditionUi() {
-  const buyInfo = getCondInfo('buyCond', '4');
-  const sellInfo = getCondInfo('sellCond', '2');
-  $('cBuyLbl').textContent = `Buy ${buyInfo.code} · ${buyInfo.label} (€)`;
-  $('cSellLbl').textContent = `Sell ${sellInfo.code} · ${sellInfo.label} (€)`;
-
-  if (state.activeCard) {
-    const id = state.activeCard.id;
-    $('dLinks').innerHTML = `
-      <a class="cond-link cm-act" href="${cmUrl(id, '')}" target="_blank" rel="noopener">Official Cardmarket Page ↗</a>
-      <a class="cond-link buy-act" href="${cmUrl(id, buyInfo.val)}" target="_blank" rel="noopener">Buy ${buyInfo.code} (${buyInfo.label})</a>
-      <a class="cond-link sell-act" href="${cmUrl(id, sellInfo.val)}" target="_blank" rel="noopener">Sell ${sellInfo.code} (${sellInfo.label})</a>
-    `;
-    if (state.parsedBuckets[buyInfo.code] != null) $('cBuy').value = state.parsedBuckets[buyInfo.code];
-    if (state.parsedBuckets[sellInfo.code] != null) $('cSell').value = state.parsedBuckets[sellInfo.code];
+function loadFavorites() {
+  try {
+    const raw = safeStorageGet(FAV_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    state.favorites = Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    state.favorites = [];
   }
-  updateCalc();
+  state.favIds = new Set(state.favorites.map((x) => x.id));
+  if ($('favCountBadge')) $('favCountBadge').textContent = state.favorites.length;
+  renderFavorites();
 }
 
-async function openDrawer(card) {
-  state.activeCard = card;
-  state.parsedBuckets = {};
-  $('drawerBackdrop').classList.remove('hidden');
-  const parsed = splitCardName(card.name);
-  $('dTitle').textContent = `${parsed.base}${card.variant === 'Holo' ? ' (Holo)' : ''}`;
-  $('dSub').textContent = `${card.set} · ${card.year || '?'} · idProduct=${card.id}`;
-  $('dImg').classList.add('hidden');
-  $('dNoImg').classList.remove('hidden');
-  $('pasteOffers').value = '';
-  $('parseStatus').textContent = '';
-  $('cCondBadges').innerHTML = '';
+function persistFavorites() {
+  state.favIds = new Set(state.favorites.map((x) => x.id));
+  safeStorageSet(FAV_KEY, JSON.stringify(state.favorites));
+  if ($('favCountBadge')) $('favCountBadge').textContent = state.favorites.length;
+  renderCardsTable();
+  renderFavorites();
+}
 
-  $('dMetrics').innerHTML = `
-    <div class="metric-box"><div class="lbl">Low</div><div class="val">${fmtEur(card.buy)}</div></div>
-    <div class="metric-box"><div class="lbl">Trend</div><div class="val">${fmtEur(card.trend)}</div></div>
-    <div class="metric-box"><div class="lbl">Avg 30d</div><div class="val">${fmtEur(card.avg30)}</div></div>
-    <div class="metric-box"><div class="lbl">Avg 7d</div><div class="val">${fmtEur(card.avg7)}</div></div>
-    <div class="metric-box"><div class="lbl">Est. Profit</div><div class="val">+${fmtEur(card.profit)}</div></div>
-    <div class="metric-box"><div class="lbl">Est. ROI</div><div class="val blue-txt">${card.roi.toFixed(1)}%</div></div>
-  `;
-
-  const existing = state.watchlist.find((w) => w.id === card.id);
-  $('cBuy').value = existing?.buyPrice ?? card.buy;
-  $('cSell').value = existing?.sellPrice ?? card.resale;
-  $('cNotes').value = existing?.notes ?? '';
-  syncDrawerConditionUi();
-
-  if (card.setId) {
-    try {
-      let setData = state.setDetailsCache.get(card.setId);
-      if (!setData) {
-        setData = await fetchJsonWithRetry(`${CC_BASE}/sets/${card.setId}.json`, { tries: 2, timeoutMs: 8000 });
-        state.setDetailsCache.set(card.setId, setData);
-      }
-      if (setData && Array.isArray(setData.cards)) {
-        let cinfo = card.ccId ? setData.cards.find((x) => String(x.id || '') === String(card.ccId)) : null;
-        if (!cinfo) {
-          const baseQ = parsed.base.toLowerCase();
-          const matches = setData.cards.filter((x) => (x.name || '').trim().toLowerCase() === baseQ || (x.englishName || '').trim().toLowerCase() === baseQ);
-          if (matches.length) {
-            cinfo = matches.sort((a, b) => {
-              const sa = ((a.rarity || '').toLowerCase().includes('secret') ? 2 : 0) + ((a.rarity || '').toLowerCase().includes('holo') ? 1 : 0);
-              const sb = ((b.rarity || '').toLowerCase().includes('secret') ? 2 : 0) + ((b.rarity || '').toLowerCase().includes('holo') ? 1 : 0);
-              return sb - sa;
-            })[0];
-          }
-        }
-        if (cinfo) {
-          const numObj = cinfo.number;
-          const numStr = (typeof numObj === 'object' && numObj) ? (numObj.printed || numObj.short || cinfo.id) : (numObj || cinfo.id);
-          if (cinfo.rarity || numStr) {
-            $('dSub').textContent = `${card.set} #${numStr} · ${cinfo.rarity || ''} · ${card.year || '?'}`;
-          }
-          const picId = cinfo.picture?.front?.image || cinfo.picture?.image || (typeof cinfo.picture === 'string' ? cinfo.picture : null);
-          if (picId) {
-            const img = $('dImg');
-            img.onload = () => {
-              if (state.activeCard && state.activeCard.id === card.id) {
-                img.classList.remove('hidden');
-                $('dNoImg').classList.add('hidden');
-              }
-            };
-            img.onerror = () => {
-              img.classList.add('hidden');
-              $('dNoImg').classList.remove('hidden');
-            };
-            img.src = `https://img.cardcorpus.com/s1/480/${picId}.avif`;
-          }
-        }
-      }
-    } catch (e) {
-      notify('Art lookup unavailable', `${e.message}. Metrics and Cardmarket links still work.`, { type: 'warn', duration: 3500, key: 'art' });
+function toggleFavorite(card) {
+  const baseName = splitCardName(card.name).base;
+  if (state.favIds.has(card.id)) {
+    state.favorites = state.favorites.filter((x) => x.id !== card.id);
+    if (state.expandedScope === 'favorites' && state.expandedId === card.id) {
+      state.expandedId = null;
+      state.expandedScope = null;
     }
+    persistFavorites();
+    notify(state.lang === 'fr' ? 'Retiré des favoris' : 'Removed from Favorites', baseName, { type: 'info', duration: 2200, key: 'fav' });
+  } else {
+    state.favorites = [card, ...state.favorites.filter((x) => x.id !== card.id)];
+    persistFavorites();
+    notify(state.lang === 'fr' ? 'Ajouté aux favoris ★' : 'Added to Favorites ★', baseName, { type: 'ok', duration: 2400, key: 'fav' });
   }
 }
 
-function updateCalc() {
-  const buy = parseFloat($('cBuy').value) || 0;
-  const sell = parseFloat($('cSell').value) || 0;
-  const fee = parseFloat($('feePct').value) || 0;
-  const extra = parseFloat($('extraCost').value) || 0;
-  const buyInfo = getCondInfo('buyCond', '4');
-  const sellInfo = getCondInfo('sellCond', '2');
+function renderFavorites() {
+  const tbody = $('favBody');
+  if (!tbody) return;
+  const q = ($('favSearch')?.value || '').trim().toLowerCase();
+  const list = state.favorites
+    .map((f) => {
+      const live = state.byId.get(f.id);
+      return live ? enrichRawRecord(live, f.variant || 'Normal') : f;
+    })
+    .filter((f) => !q || String(f.name || '').toLowerCase().includes(q) || String(f.set || '').toLowerCase().includes(q));
 
-  const cost = buy + extra;
-  const netProfit = sell > 0 && buy > 0 ? sell * (1 - fee / 100) - cost : null;
-  const roi = netProfit !== null && cost > 0 ? (netProfit / cost) * 100 : null;
-  const rawGap = sell > 0 && buy > 0 ? sell - buy : null;
-
-  $('cSummary').innerHTML = `
-    <div>
-      <div class="muted small-txt">${buyInfo.code} &rarr; ${sellInfo.code} Net Profit</div>
-      <div class="profit-num"><strong>${netProfit !== null ? fmtEur(netProfit) : '-'}</strong> ${roi !== null ? `<span class="blue-txt">(${roi.toFixed(1)}%)</span>` : ''}</div>
-    </div>
-    <div>
-      <div class="muted small-txt">Gross Margin (${buyInfo.code} vs ${sellInfo.code})</div>
-      <div class="profit-num"><strong>${rawGap !== null ? fmtEur(rawGap) : '-'}</strong> <span class="muted">after ${fee}% + €${extra.toFixed(2)}</span></div>
-    </div>
-  `;
-}
-
-function parseEuro(text) {
-  if (!text) return null;
-  const cleaned = text.replace(/\u00a0/g, ' ').replace(/EUR|€/gi, '').trim();
-  const m = cleaned.match(/(\d[\d\s.,]*)/);
-  if (!m) return null;
-  let num = m[1].replace(/\s+/g, '');
-  if (num.includes(',') && num.includes('.')) {
-    num = num.lastIndexOf(',') > num.lastIndexOf('.')
-      ? num.replace(/\./g, '').replace(',', '.')
-      : num.replace(/,/g, '');
-  } else if (num.includes(',')) {
-    const parts = num.split(',');
-    num = parts[parts.length - 1].length <= 2 ? num.replace(',', '.') : num.replace(/,/g, '');
-  }
-  const v = parseFloat(num);
-  return (!Number.isNaN(v) && v > 0 && v < 1000000) ? Math.round(v * 100) / 100 : null;
-}
-
-function parseCardmarketOffersLocal(rawText) {
-  const condAliases = [
-    ['NM', ['near mint', 'nm']],
-    ['EX', ['excellent', 'ex']],
-    ['GD', ['good', 'gd']],
-    ['LP', ['light played', 'lightly played', 'lp']],
-    ['PL', ['played', 'pl']],
-    ['PO', ['poor', 'po']],
-    ['MT', ['mint', 'mt']],
-  ];
-  const buckets = { NM: [], EX: [], GD: [], LP: [], PL: [], PO: [], MT: [] };
-
-  const matchCond = (chunk) => {
-    const low = String(chunk || '').toLowerCase().replace(/\s+/g, ' ').trim();
-    for (const [code, aliases] of condAliases) {
-      for (const a of aliases) {
-        const re = new RegExp(`(?<![a-z])${a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z])`);
-        if (re.test(low)) return code;
-      }
-    }
-    return null;
-  };
-
-  if (rawText.includes('<') && rawText.includes('>')) {
-    const doc = new DOMParser().parseFromString(rawText, 'text/html');
-    const rows = doc.querySelectorAll('.table-body .row, .article-row, tr');
-    rows.forEach((row) => {
-      const txt = row.textContent || '';
-      if (!/€|\beur\b/i.test(txt)) return;
-      const condEl = row.querySelector('.product-condition, [data-original-title], .badge');
-      const condTxt = condEl
-        ? [condEl.textContent, condEl.getAttribute('data-original-title'), condEl.getAttribute('title')].filter(Boolean).join(' ')
-        : '';
-      const code = matchCond(condTxt) || matchCond(txt);
-      const priceEl = row.querySelector('.price-container, .color-primary, td.col_price');
-      let pVal = priceEl ? parseEuro(priceEl.textContent) : null;
-      if (pVal === null) {
-        const m = txt.match(/(\d[\d.,]*\s*€|€\s*\d[\d.,]*)/);
-        if (m) pVal = parseEuro(m[0]);
-      }
-      if (code && pVal !== null) buckets[code].push(pVal);
-    });
-  }
-
-  if (!Object.values(buckets).some((arr) => arr.length > 0)) {
-    const lines = rawText.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-    const priceRe = /(?:€\s*\d[\d.]*(?:[.,]\d{2})?|\d[\d.]*[.,]\d{2}\s*€)/;
-    const hasPrice = lines.map((ln) => priceRe.test(ln) || ln.includes('€'));
-    for (let i = 0; i < lines.length; i++) {
-      if (!hasPrice[i]) continue;
-      const m = lines[i].match(priceRe);
-      const val = m ? parseEuro(m[0]) : null;
-      if (val === null) continue;
-      let code = matchCond(lines[i]);
-      if (!code) {
-        for (let j = i - 1; j >= Math.max(0, i - 5); j--) {
-          if (hasPrice[j]) break;
-          code = matchCond(lines[j]);
-          if (code) break;
-        }
-      }
-      if (code) buckets[code].push(val);
-    }
-  }
-
-  const lowest = {};
-  const counts = {};
-  for (const k of Object.keys(buckets)) {
-    lowest[k] = buckets[k].length ? Math.round(Math.min(...buckets[k]) * 100) / 100 : null;
-    counts[k] = buckets[k].length;
-  }
-  return { lowest, counts };
-}
-
-function parsePastedOffers() {
-  const text = $('pasteOffers').value.trim();
-  if (!text) {
-    notify('Nothing to extract', 'Paste Cardmarket offers text or HTML first.', { type: 'warn', key: 'parse' });
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="empty">${escHtml(t('favEmpty'))}</td></tr>`;
     return;
   }
-  const data = parseCardmarketOffersLocal(text);
-  const low = data.lowest || {};
-  const cnt = data.counts || {};
-  state.parsedBuckets = low;
 
-  const buyInfo = getCondInfo('buyCond', '4');
-  const sellInfo = getCondInfo('sellCond', '2');
-  if (low[buyInfo.code] != null) $('cBuy').value = low[buyInfo.code];
-  if (low[sellInfo.code] != null) $('cSell').value = low[sellInfo.code];
-  updateCalc();
-
-  const order = ['PO', 'PL', 'LP', 'GD', 'EX', 'NM', 'MT'];
-  const badges = order.filter((k) => low[k] != null);
-  $('cCondBadges').innerHTML = badges
-    .map((k) => `<span class="var-pill">${k}: ${fmtEur(low[k])} (${cnt[k]})</span>`)
-    .join('');
-  if (badges.length) {
-    const summary = `Extracted ${badges.length} states (${buyInfo.code}/${sellInfo.code} applied)`;
-    $('parseStatus').textContent = summary;
-    notify('Condition prices extracted', badges.map((k) => `${k} ${fmtEur(low[k])}`).join(' · '), { type: 'ok', duration: 3200, key: 'parse' });
-  } else {
-    $('parseStatus').textContent = 'No condition + € prices detected';
-    notify('Extraction failed', 'No Cardmarket conditions (GD/EX/NM/etc.) + € prices found in pasted text.', { type: 'err', duration: 5000, key: 'parse' });
+  tbody.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  for (const c of list) {
+    const isExp = state.expandedId === c.id && state.expandedScope === 'favorites';
+    const tr = document.createElement('tr');
+    tr.className = 'card-row' + (isExp ? ' expanded' : '');
+    tr.dataset.id = String(c.id);
+    tr.innerHTML = buildRowHtml(c, isExp);
+    attachCardRowHandlers(tr, c, 'favorites');
+    frag.appendChild(tr);
+    if (isExp) frag.appendChild(buildExpandTr(c, 'favorites'));
   }
+  tbody.appendChild(frag);
+}
+
+function exportFavoritesCsv() {
+  if (!state.favorites.length) {
+    notify('Favorites empty', 'Star at least one card before exporting.', { type: 'warn', key: 'favcsv' });
+    return;
+  }
+  const cols = ['id', 'name', 'set', 'year', 'variant', 'buy', 'resale', 'profit', 'roi'];
+  const lines = [cols.join(',')];
+  for (const f of state.favorites) {
+    const live = state.byId.get(f.id);
+    const item = live ? enrichRawRecord(live, f.variant || 'Normal') : f;
+    lines.push(cols.map((k) => `"${String(item[k] ?? '').replace(/"/g, '""')}"`).join(','));
+  }
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'cardmarket_favorites.csv';
+  a.click();
+  notify('CSV exported', `${state.favorites.length} favorite card(s) downloaded.`, { type: 'ok', duration: 2600, key: 'favcsv' });
 }
 
 function loadWatchlist() {
@@ -900,8 +1302,9 @@ function persistWatchlist() {
 
 function renderWatchlist() {
   const tbody = $('watchBody');
+  if (!tbody) return;
   if (!state.watchlist.length) {
-    tbody.innerHTML = '<tr><td colspan="8" class="empty">No verified cards saved yet.</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="8" class="empty">${escHtml(t('watchEmpty'))}</td></tr>`;
     return;
   }
   tbody.innerHTML = '';
@@ -922,52 +1325,17 @@ function renderWatchlist() {
       <td class="r">
         <div class="act-group">
           <a class="cond-link cm-act" href="${cmUrl(w.id, '')}" target="_blank" rel="noopener">Cardmarket ↗</a>
-          <button class="cond-link" data-del="${w.id}">Remove</button>
+          <button type="button" class="cond-link" data-del="${w.id}">Remove</button>
         </div>
       </td>
     `;
     tr.querySelector('[data-del]').onclick = () => {
       state.watchlist = state.watchlist.filter((x) => x.id !== w.id);
       persistWatchlist();
-      notify('Removed from Watchlist', splitCardName(w.name).base, { type: 'info', duration: 2500, key: 'watch' });
+      notify('Removed from Watchlist', splitCardName(w.name).base, { type: 'info', duration: 2400, key: 'watch' });
     };
     tbody.appendChild(tr);
   }
-}
-
-function saveWatch() {
-  const c = state.activeCard;
-  if (!c) return;
-  const buy = parseFloat($('cBuy').value);
-  const sell = parseFloat($('cSell').value);
-  if (Number.isNaN(buy) || Number.isNaN(sell) || buy <= 0 || sell <= 0) {
-    notify('Invalid Buy / Sell price', 'Enter positive Buy and Sell prices before saving.', { type: 'err', key: 'save' });
-    return;
-  }
-  const fee = parseFloat($('feePct').value) || 0;
-  const extra = parseFloat($('extraCost').value) || 0;
-  const buyInfo = getCondInfo('buyCond', '4');
-  const sellInfo = getCondInfo('sellCond', '2');
-  const cost = buy + extra;
-  const profit = Number((sell * (1 - fee / 100) - cost).toFixed(2));
-  const roi = cost > 0 ? Number(((profit / cost) * 100).toFixed(1)) : null;
-  const payload = {
-    id: c.id,
-    name: c.name,
-    set: c.set,
-    year: c.year,
-    buyCond: buyInfo.code,
-    sellCond: sellInfo.code,
-    buyPrice: buy,
-    sellPrice: sell,
-    profit,
-    roi,
-    notes: $('cNotes').value.trim(),
-  };
-  state.watchlist = [payload, ...state.watchlist.filter((x) => x.id !== c.id)];
-  persistWatchlist();
-  $('drawerBackdrop').classList.add('hidden');
-  notify('Saved to Watchlist', `${splitCardName(c.name).base} (${buyInfo.code} → ${sellInfo.code}: ${profit >= 0 ? '+' : ''}${fmtEur(profit)})`, { type: 'ok', key: 'save' });
 }
 
 function exportCsv() {
@@ -985,7 +1353,7 @@ function exportCsv() {
   a.href = URL.createObjectURL(blob);
   a.download = 'cardmarket_verified_flips.csv';
   a.click();
-  notify('CSV exported', `${state.watchlist.length} verified flip(s) downloaded.`, { type: 'ok', duration: 2800, key: 'csv' });
+  notify('CSV exported', `${state.watchlist.length} verified flip(s) downloaded.`, { type: 'ok', duration: 2600, key: 'csv' });
 }
 
 function saveFilters() {
@@ -1003,9 +1371,9 @@ function saveFilters() {
     variantMode: $('variantMode').value,
     buyCond: $('buyCond').value,
     sellCond: $('sellCond').value,
+    linkLang: $('linkLang').value,
     excludeOutliers: $('excludeOutliers').checked,
     onlyLiquid: $('onlyLiquid').checked,
-    englishOnlyLinks: $('englishOnlyLinks').checked,
     includeUnmapped: $('includeUnmapped').checked,
     sortBy: $('sortBy').value,
     sortDir: $('sortDir').value,
@@ -1044,9 +1412,10 @@ function restoreFilters() {
     }
     if (obj.buyCond) $('buyCond').value = obj.buyCond;
     if (obj.sellCond) $('sellCond').value = obj.sellCond;
+    if (obj.linkLang !== undefined) $('linkLang').value = String(obj.linkLang);
+    else if (typeof obj.englishOnlyLinks === 'boolean') $('linkLang').value = obj.englishOnlyLinks ? '1' : '';
     if (typeof obj.excludeOutliers === 'boolean') $('excludeOutliers').checked = obj.excludeOutliers;
     if (typeof obj.onlyLiquid === 'boolean') $('onlyLiquid').checked = obj.onlyLiquid;
-    if (typeof obj.englishOnlyLinks === 'boolean') $('englishOnlyLinks').checked = obj.englishOnlyLinks;
     if (typeof obj.includeUnmapped === 'boolean') $('includeUnmapped').checked = obj.includeUnmapped;
     if (obj.sortBy) $('sortBy').value = obj.sortBy;
     if (obj.sortDir) $('sortDir').value = obj.sortDir;
@@ -1074,9 +1443,9 @@ function resetFilters() {
   document.querySelectorAll('#variantSeg .seg-btn').forEach((x) => x.classList.toggle('active', x.dataset.val === 'standard'));
   $('buyCond').value = '4';
   $('sellCond').value = '2';
+  $('linkLang').value = '1';
   $('excludeOutliers').checked = true;
   $('onlyLiquid').checked = true;
-  $('englishOnlyLinks').checked = true;
   $('includeUnmapped').checked = false;
   $('cardSearch').value = '';
   $('expSearch').value = '';
@@ -1085,18 +1454,30 @@ function resetFilters() {
   $('pageLimit').value = '200';
   state.selectedCatalogs = new Set(['english']);
   state.selectedExpIds.clear();
+  state.expandedId = null;
+  state.expandedScope = null;
   refreshAllSliders();
   renderCatalogChips();
   renderExpansions();
   saveFilters();
   runQuery();
-  notify('Filters reset', 'Restored default era and profit sliders.', { type: 'info', duration: 2500, key: 'reset' });
+  renderFavorites();
+  notify('Filters reset', 'Restored default era and profit sliders.', { type: 'info', duration: 2400, key: 'reset' });
 }
 
 function toggleMobileFilters(open) {
   if (open) $('sidebar').scrollTop = 0;
   $('sidebar').classList.toggle('open', open);
   $('sidebarBackdrop').classList.toggle('hidden', !open);
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-btn').forEach((x) => x.classList.toggle('active', x.dataset.tab === tabName));
+  $('viewScreener').classList.toggle('hidden', tabName !== 'screener');
+  $('viewFavorites').classList.toggle('hidden', tabName !== 'favorites');
+  $('viewWatchlist').classList.toggle('hidden', tabName !== 'watchlist');
+  if (tabName === 'favorites') renderFavorites();
+  if (tabName === 'watchlist') renderWatchlist();
 }
 
 function init() {
@@ -1113,6 +1494,12 @@ function init() {
   window.addEventListener('online', () => {
     notify('Back online', 'Network connection restored.', { type: 'ok', duration: 2500, key: 'net' });
   });
+
+  applyTheme(safeStorageGet(THEME_KEY) || 'dark');
+  applyLanguage(safeStorageGet(LANG_KEY) || 'en');
+
+  $('btnThemeToggle').onclick = () => applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+  $('btnLangToggle').onclick = () => applyLanguage(state.lang === 'en' ? 'fr' : 'en');
 
   bindSliderPair('yearMin', 'yearMinNum');
   bindSliderPair('yearMax', 'yearMaxNum');
@@ -1154,21 +1541,22 @@ function init() {
     $(id).addEventListener('input', () => { saveFilters(); scheduleQuery(); });
     $(id).addEventListener('change', () => { saveFilters(); scheduleQuery(20); });
   });
-  $('englishOnlyLinks').addEventListener('change', () => {
+  $('linkLang').addEventListener('change', () => {
     saveFilters();
     renderCardsTable();
-    syncDrawerConditionUi();
+    renderFavorites();
     renderWatchlist();
   });
   ['buyCond', 'sellCond'].forEach((id) => {
     $(id).addEventListener('change', () => {
       saveFilters();
       renderCardsTable();
-      syncDrawerConditionUi();
+      renderFavorites();
     });
   });
 
   $('expSearch').addEventListener('input', renderExpansions);
+  $('favSearch').addEventListener('input', renderFavorites);
   $('btnExpNone').onclick = () => { state.selectedExpIds.clear(); renderExpansions(); scheduleQuery(20); };
   $('btnExpVis').onclick = () => {
     for (const e of visibleExpansions()) state.selectedExpIds.add(e.idExpansion);
@@ -1177,17 +1565,15 @@ function init() {
   };
   $('btnCatEn').onclick = () => {
     state.selectedCatalogs = new Set(['english']);
-    renderCatalogChips();
-    renderExpansions();
-    saveFilters();
-    scheduleQuery(20);
+    renderCatalogChips(); renderExpansions(); saveFilters(); scheduleQuery(20);
+  };
+  $('btnCatFr').onclick = () => {
+    state.selectedCatalogs = new Set(['french']);
+    renderCatalogChips(); renderExpansions(); saveFilters(); scheduleQuery(20);
   };
   $('btnCatAll').onclick = () => {
     state.selectedCatalogs = new Set();
-    renderCatalogChips();
-    renderExpansions();
-    saveFilters();
-    scheduleQuery(20);
+    renderCatalogChips(); renderExpansions(); saveFilters(); scheduleQuery(20);
   };
 
   $('btnReloadData').onclick = () => bootData(true);
@@ -1198,22 +1584,23 @@ function init() {
   $('sidebarBackdrop').onclick = () => toggleMobileFilters(false);
 
   document.querySelectorAll('.tab-btn').forEach((b) => {
-    b.onclick = () => {
-      document.querySelectorAll('.tab-btn').forEach((x) => x.classList.remove('active'));
-      b.classList.add('active');
-      const isScr = b.dataset.tab === 'screener';
-      $('viewScreener').classList.toggle('hidden', !isScr);
-      $('viewWatchlist').classList.toggle('hidden', isScr);
-    };
+    b.onclick = () => switchTab(b.dataset.tab);
   });
 
-  $('dClose').onclick = () => $('drawerBackdrop').classList.add('hidden');
-  $('drawerBackdrop').onclick = (ev) => { if (ev.target === $('drawerBackdrop')) $('drawerBackdrop').classList.add('hidden'); };
-  ['cBuy', 'cSell'].forEach((id) => $(id).addEventListener('input', updateCalc));
-  $('btnParseOffers').onclick = parsePastedOffers;
-  $('btnSaveWatch').onclick = saveWatch;
   $('btnExportCsv').onclick = exportCsv;
+  $('btnExportFavCsv').onclick = exportFavoritesCsv;
+  $('btnClearFavs').onclick = () => {
+    if (!state.favorites.length) return;
+    state.favorites = [];
+    if (state.expandedScope === 'favorites') {
+      state.expandedId = null;
+      state.expandedScope = null;
+    }
+    persistFavorites();
+    notify(state.lang === 'fr' ? 'Favoris vidés' : 'Favorites cleared', '', { type: 'info', duration: 2200, key: 'fav' });
+  };
 
+  loadFavorites();
   loadWatchlist();
   bootData(false);
 }

@@ -184,6 +184,7 @@ def sync_all(force: bool = False, progress_cb: Optional[Callable[[str, int], Non
         low_h = _num(pg.get("low-holo"))
         trend_h = _num(pg.get("trend-holo"))
         avg_h = _num(pg.get("avg-holo"))
+        avg1_h = _num(pg.get("avg1-holo"))
         avg7_h = _num(pg.get("avg7-holo"))
         avg30_h = _num(pg.get("avg30-holo"))
 
@@ -249,6 +250,7 @@ def sync_all(force: bool = False, progress_cb: Optional[Callable[[str, int], Non
             "lowH": low_h,
             "avgH": avg_h,
             "trendH": trend_h,
+            "avg1H": avg1_h,
             "avg7H": avg7_h,
             "avg30H": avg30_h,
         })
@@ -315,6 +317,8 @@ def sync_all(force: bool = False, progress_cb: Optional[Callable[[str, int], Non
             r["avgH"],
             r["avg7H"],
             r["avg30H"],
+            r["avg1"],
+            r["avg1H"],
         ])
 
     static_catalog = {"sets": set_table, "rows": compact_rows}
