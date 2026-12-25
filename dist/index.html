@@ -163,6 +163,14 @@
           </select>
         </label>
 
+        <label class="field" style="margin-top:8px">
+          <span data-i18n="lblBuyBasis">Buy Price Basis</span>
+          <select id="buyBasis" class="neu-well custom-select">
+            <option value="low" selected data-i18n="optBuyLow">Cardmarket Low (Cheapest)</option>
+            <option value="grade" data-i18n="optBuyGrade">Est. Grade % (PO 25%..MT 125%)</option>
+          </select>
+        </label>
+
         <div class="field" style="margin-top:8px">
           <span data-i18n="lblVariant">Variant</span>
           <input type="hidden" id="variantMode" value="standard" />
@@ -323,8 +331,8 @@
               <th data-i18n="thCard">Card</th>
               <th data-i18n="thSet">Expansion</th>
               <th class="r" data-i18n="thYear">Year</th>
-              <th class="r" data-i18n="thLow">Low</th>
-              <th class="r" data-i18n="thResale">Resale</th>
+              <th class="r" id="thBuyCol" data-i18n="thLow">Buy</th>
+              <th class="r" id="thSellCol" data-i18n="thResale">Sell Est.</th>
               <th class="r" data-i18n="thAvg">Avg 7 / 30</th>
               <th class="r" data-i18n="thProfit">Net Profit</th>
               <th class="r">ROI</th>
@@ -332,7 +340,9 @@
             </tr>
           </thead>
           <tbody id="cardsBody">
-            <tr><td colspan="9" class="empty">Loading cards...</td></tr>
+            <tr class="skel-row"><td colspan="9"><div class="skel-line"></div></td></tr>
+            <tr class="skel-row"><td colspan="9"><div class="skel-line short"></div></td></tr>
+            <tr class="skel-row"><td colspan="9"><div class="skel-line"></div></td></tr>
           </tbody>
         </table>
       </div>

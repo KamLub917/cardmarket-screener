@@ -4,6 +4,7 @@ const CC_BASE = 'https://raw.githubusercontent.com/cardcorpus/pokemon-card-datas
 const WATCH_KEY = 'cm_restore_watchlist_v2';
 const WATCH_V1_KEY = 'cm_restore_watchlist_v1';
 const FAV_KEY = 'cm_screener_favorites_v1';
+const VERIFIED_COND_KEY = 'cm_verified_conds_v1';
 const FILTER_KEY = 'cm_screener_filters_v1';
 const THEME_KEY = 'cm_screener_theme_v1';
 const LANG_KEY = 'cm_screener_lang_v1';
@@ -13,13 +14,13 @@ const IDB_BUNDLE_KEY = 'catalog_bundle_v1';
 
 const COND_ORDER = ['1', '2', '3', '4', '5', '6', '7'];
 const COND_MAP = {
-  '1': { code: 'MT', en: 'Mint', fr: 'Neuve' },
-  '2': { code: 'NM', en: 'Near Mint', fr: 'Presque neuve' },
-  '3': { code: 'EX', en: 'Excellent', fr: 'Excellente' },
-  '4': { code: 'GD', en: 'Good', fr: 'Bonne' },
-  '5': { code: 'LP', en: 'Light Played', fr: 'Légèrement jouée' },
-  '6': { code: 'PL', en: 'Played', fr: 'Jouée' },
-  '7': { code: 'PO', en: 'Poor', fr: 'Médiocre' },
+  '1': { code: 'MT', en: 'Mint', fr: 'Neuve', factor: 1.25 },
+  '2': { code: 'NM', en: 'Near Mint', fr: 'Presque neuve', factor: 1.00 },
+  '3': { code: 'EX', en: 'Excellent', fr: 'Excellente', factor: 0.85 },
+  '4': { code: 'GD', en: 'Good', fr: 'Bonne', factor: 0.70 },
+  '5': { code: 'LP', en: 'Light Played', fr: 'Légèrement jouée', factor: 0.55 },
+  '6': { code: 'PL', en: 'Played', fr: 'Jouée', factor: 0.40 },
+  '7': { code: 'PO', en: 'Poor', fr: 'Médiocre', factor: 0.25 },
 };
 
 const I18N = {
@@ -50,6 +51,9 @@ const I18N = {
     lblRestore: 'Restore (€)',
     secValuation: 'Valuation',
     lblBenchmark: 'Resale Benchmark',
+    lblBuyBasis: 'Buy Price Basis',
+    optBuyLow: 'Cardmarket Low (Cheapest)',
+    optBuyGrade: 'Est. Grade % (PO 25%..MT 125%)',
     lblVariant: 'Variant',
     varNormal: 'Normal',
     varBest: 'Best',
@@ -95,8 +99,8 @@ const I18N = {
     watchSub: 'Saved Buy / Sell targets stored locally on this device.',
     watchEmpty: 'No verified cards saved yet.',
     priceTitle: 'Official Cardmarket Prices',
-    condTitle: 'Conditions & Live Sellers',
-    condNote: "Cardmarket's daily public price feed only includes aggregate Low / Avg / Trend (per-condition floors require opening Cardmarket directly).",
+    condTitle: 'Conditions & Restore Pricing',
+    condNote: 'Official Cardmarket feed gives aggregate Low / Avg / Trend only. Grade values show EU curve estimates (~%) and recalculate live if you enter verified Cardmarket prices.',
     openCond: 'Live ↗',
     buyBadge: 'BUY',
     sellBadge: 'SELL',
@@ -145,6 +149,9 @@ const I18N = {
     lblRestore: 'Restaur. (€)',
     secValuation: 'Évaluation',
     lblBenchmark: 'Référence Revente',
+    lblBuyBasis: 'Base Prix Achat',
+    optBuyLow: 'Min Cardmarket (Moins cher)',
+    optBuyGrade: 'Est. État % (PO 25%..MT 125%)',
     lblVariant: 'Variante',
     varNormal: 'Normale',
     varBest: 'Meilleure',
@@ -190,8 +197,8 @@ const I18N = {
     watchSub: 'Cibles enregistrées localement sur cet appareil.',
     watchEmpty: 'Aucune carte enregistrée.',
     priceTitle: 'Prix Officiels Cardmarket',
-    condTitle: 'États & Offres en Direct',
-    condNote: "Le flux public quotidien Cardmarket fournit uniquement Min / Moy / Tendance globaux (les prix par état s'ouvrent directement sur Cardmarket).",
+    condTitle: 'États & Prix Restauration',
+    condNote: "Le flux officiel Cardmarket fournit Min / Moy / Tendance globaux. Chaque ligne affiche une estimation (~%) et se recalcule en direct si vous saisissez un prix vérifié.",
     openCond: 'Voir ↗',
     buyBadge: 'ACHAT',
     sellBadge: 'VENTE',
@@ -228,6 +235,7 @@ const state = {
   totalHits: 0,
   favorites: [],
   favIds: new Set(),
+  verifiedConds: {},
   watchlist: [],
   expandedId: null,
   expandedScope: null,
@@ -443,9 +451,19 @@ function applyLanguage(lang) {
   }
 
   safeStorageSet(LANG_KEY, state.lang);
-  renderCardsTable();
+  updateColHeaders();
+  if (state.catalog.length) runQuery();
+  else renderCardsTable();
   renderFavorites();
   renderWatchlist();
+}
+
+function updateColHeaders() {
+  const buyBasis = $('buyBasis')?.value || 'low';
+  const buyInfo = getCondInfo('buyCond', '4');
+  const sellInfo = getCondInfo('sellCond', '2');
+  if ($('thBuyCol')) $('thBuyCol').textContent = buyBasis === 'grade' ? `${t('lblBuyShort')} (~${buyInfo.code})` : t('thLow');
+  if ($('thSellCol')) $('thSellCol').textContent = `${t('lblSellShort')} (~${sellInfo.code})`;
 }
 
 function bindSliderPair(rangeId, numId, maxClamp) {
@@ -540,9 +558,21 @@ function applyCatalogBundle(meta, exps, packed) {
   renderFavorites();
 }
 
+function renderSkeletonRows(count = 8) {
+  const tbody = $('cardsBody');
+  if (!tbody) return;
+  const rows = [];
+  for (let i = 0; i < count; i++) {
+    rows.push(`<tr class="skel-row"><td colspan="9"><div class="skel-line${i % 3 === 1 ? ' short' : ''}"></div></td></tr>`);
+  }
+  tbody.innerHTML = rows.join('');
+}
+
 async function bootData(bust = false) {
   const banner = $('syncBanner');
   banner.classList.remove('hidden');
+  document.body.classList.add('is-loading');
+  renderSkeletonRows(9);
   $('syncBar').style.width = '20%';
   $('syncMsg').textContent = bust ? 'Reloading Cardmarket catalog...' : 'Downloading Cardmarket catalog...';
 
@@ -559,6 +589,7 @@ async function bootData(bust = false) {
     applyCatalogBundle(meta, exps, packed);
     idbSaveBundle({ meta, exps, packed, savedAt: Date.now() });
     banner.classList.add('hidden');
+    document.body.classList.remove('is-loading');
 
     if (bust) {
       notify('Catalog reloaded', `${state.catalog.length.toLocaleString()} singles updated.`, { type: 'ok', key: 'boot' });
@@ -571,6 +602,7 @@ async function bootData(bust = false) {
       try {
         applyCatalogBundle(cached.meta, cached.exps, cached.packed);
         banner.classList.add('hidden');
+        document.body.classList.remove('is-loading');
         const pgTime = (cached.meta?.priceGuideCreatedAt || '').slice(0, 16).replace('T', ' ');
         notify('Network failed — offline cache loaded', `${err.message}. Using snapshot ${pgTime || 'cached'}.`, {
           type: 'warn',
@@ -583,6 +615,7 @@ async function bootData(bust = false) {
       } catch (cacheErr) {}
     }
 
+    document.body.classList.remove('is-loading');
     $('syncBar').style.width = '100%';
     $('syncMsg').textContent = `Load error: ${err.message}`;
     $('cardsBody').innerHTML = `<tr><td colspan="9" class="empty">Failed to load catalog (${escHtml(err.message)}). <button type="button" class="cond-link expand-btn" id="btnRetryLoad">Retry</button></td></tr>`;
@@ -674,28 +707,69 @@ function renderExpansions() {
   list.appendChild(frag);
 }
 
-function evalVariant(low, trend, avg, avg7, avg30, resaleMode, feePct, extraCost, excludeOutliers, onlyLiquid) {
+function loadVerifiedConds() {
+  try {
+    const raw = safeStorageGet(VERIFIED_COND_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    state.verifiedConds = (parsed && typeof parsed === 'object') ? parsed : {};
+  } catch (e) {
+    state.verifiedConds = {};
+  }
+}
+
+function setVerifiedCondPrice(cardId, condVal, rawVal) {
+  const num = parseFloat(rawVal);
+  if (!state.verifiedConds[cardId]) state.verifiedConds[cardId] = {};
+  if (!Number.isNaN(num) && num > 0) {
+    state.verifiedConds[cardId][condVal] = Math.round(num * 100) / 100;
+  } else {
+    delete state.verifiedConds[cardId][condVal];
+    if (!Object.keys(state.verifiedConds[cardId]).length) delete state.verifiedConds[cardId];
+  }
+  safeStorageSet(VERIFIED_COND_KEY, JSON.stringify(state.verifiedConds));
+}
+
+function evalVariant(cardId, low, trend, avg, avg7, avg30, resaleMode, feePct, extraCost, excludeOutliers, onlyLiquid, buyCondVal, sellCondVal, buyBasis) {
   if (low === null || low === undefined || low <= 0) return null;
   if (onlyLiquid && (avg7 === null || avg7 === undefined || avg30 === null || avg30 === undefined)) return null;
 
-  let resale = null;
-  if (resaleMode === 'trend') resale = trend;
-  else if (resaleMode === 'avg30') resale = avg30 ?? trend;
-  else if (resaleMode === 'avg7') resale = avg7 ?? trend;
-  else resale = (trend != null && avg30 != null) ? Math.min(trend, avg30) : (trend ?? avg30);
+  let bench = null;
+  if (resaleMode === 'trend') bench = trend;
+  else if (resaleMode === 'avg30') bench = avg30 ?? trend;
+  else if (resaleMode === 'avg7') bench = avg7 ?? trend;
+  else bench = (trend != null && avg30 != null) ? Math.min(trend, avg30) : (trend ?? avg30);
 
-  if (resale === null || resale === undefined || resale <= 0) return null;
+  if (bench === null || bench === undefined || bench <= 0) return null;
   if (excludeOutliers && avg30 != null && trend != null && trend > avg30 * 2.5) return null;
 
-  const netSale = resale * (1 - feePct / 100);
-  const profit = netSale - low - extraCost;
-  const totalCost = low + extraCost;
+  const buyFactor = COND_MAP[buyCondVal]?.factor ?? 0.70;
+  const sellFactor = COND_MAP[sellCondVal]?.factor ?? 1.00;
+  const verMap = state.verifiedConds[cardId];
+  const verBuy = verMap?.[buyCondVal];
+  const verSell = verMap?.[sellCondVal];
+
+  const buyPrice = (verBuy != null && verBuy > 0)
+    ? verBuy
+    : (buyBasis === 'grade' ? Math.max(low, bench * buyFactor) : low);
+  const sellPrice = (verSell != null && verSell > 0)
+    ? verSell
+    : (bench * sellFactor);
+
+  const buySrc = (verBuy != null && verBuy > 0) ? 'verified' : (buyBasis === 'grade' ? 'est' : 'low');
+  const sellSrc = (verSell != null && verSell > 0) ? 'verified' : (sellFactor === 1 ? 'bench' : 'est');
+
+  const netSale = sellPrice * (1 - feePct / 100);
+  const profit = netSale - buyPrice - extraCost;
+  const totalCost = buyPrice + extraCost;
   const roi = totalCost > 0 ? (profit / totalCost) * 100 : 0;
 
   return {
-    buy: Math.round(low * 100) / 100,
-    resale: Math.round(resale * 100) / 100,
-    spread: Math.round((resale - low) * 100) / 100,
+    buy: Math.round(buyPrice * 100) / 100,
+    resale: Math.round(sellPrice * 100) / 100,
+    bench: Math.round(bench * 100) / 100,
+    buySrc,
+    sellSrc,
+    spread: Math.round((sellPrice - buyPrice) * 100) / 100,
     profit: Math.round(profit * 100) / 100,
     roi: Math.round(roi * 10) / 10,
   };
@@ -705,12 +779,15 @@ function enrichRawRecord(r, chosenLabel = 'Normal', evalRes = null) {
   const feePct = Math.max(0, Math.min(50, parseFloat($('feePct')?.value || '5') || 0));
   const extraCost = Math.max(0, parseFloat($('extraCost')?.value || '0') || 0);
   const resaleMode = $('resaleMode')?.value || 'conservative';
+  const buyCondVal = $('buyCond')?.value || '4';
+  const sellCondVal = $('sellCond')?.value || '2';
+  const buyBasis = $('buyBasis')?.value || 'low';
   const fallback = evalRes || (
     chosenLabel === 'Holo'
-      ? evalVariant(r.lowH, r.trendH, r.avgH, r.avg7H, r.avg30H, resaleMode, feePct, extraCost, false, false)
-      : evalVariant(r.low, r.trend, r.avg, r.avg7, r.avg30, resaleMode, feePct, extraCost, false, false)
-  ) || evalVariant(r.low ?? r.lowH, r.trend ?? r.trendH, r.avg ?? r.avgH, r.avg7 ?? r.avg7H, r.avg30 ?? r.avg30H, resaleMode, feePct, extraCost, false, false)
-    || { buy: r.low ?? r.lowH ?? 0, resale: r.trend ?? r.avg30 ?? 0, spread: 0, profit: 0, roi: 0 };
+      ? evalVariant(r.id, r.lowH, r.trendH, r.avgH, r.avg7H, r.avg30H, resaleMode, feePct, extraCost, false, false, buyCondVal, sellCondVal, buyBasis)
+      : evalVariant(r.id, r.low, r.trend, r.avg, r.avg7, r.avg30, resaleMode, feePct, extraCost, false, false, buyCondVal, sellCondVal, buyBasis)
+  ) || evalVariant(r.id, r.low ?? r.lowH, r.trend ?? r.trendH, r.avg ?? r.avgH, r.avg7 ?? r.avg7H, r.avg30 ?? r.avg30H, resaleMode, feePct, extraCost, false, false, buyCondVal, sellCondVal, buyBasis)
+    || { buy: r.low ?? r.lowH ?? 0, resale: r.trend ?? r.avg30 ?? 0, bench: r.trend ?? r.avg30 ?? 0, buySrc: 'low', sellSrc: 'bench', spread: 0, profit: 0, roi: 0 };
 
   return {
     id: r.id, name: r.name, eid: r.eid, setId: r.setId, ccId: r.ccId,
@@ -736,6 +813,9 @@ function runQuery() {
   const extraCost = Math.max(0, parseFloat($('extraCost').value || '0') || 0);
   const resaleMode = $('resaleMode').value;
   const variantMode = $('variantMode').value;
+  const buyCondVal = $('buyCond')?.value || '4';
+  const sellCondVal = $('sellCond')?.value || '2';
+  const buyBasis = $('buyBasis')?.value || 'low';
   const excludeOutliers = $('excludeOutliers').checked;
   const onlyLiquid = $('onlyLiquid').checked;
   const includeUnmapped = $('includeUnmapped').checked;
@@ -743,6 +823,8 @@ function runQuery() {
   const sortBy = $('sortBy').value;
   const desc = $('sortDir').value !== 'asc';
   const limit = parseInt($('pageLimit').value || '200', 10) || 200;
+
+  updateColHeaders();
 
   const hasCatFilter = state.selectedCatalogs.size > 0;
   const hasExpFilter = state.selectedExpIds.size > 0;
@@ -764,10 +846,10 @@ function runQuery() {
     let stdRes = null;
     let holoRes = null;
     if (variantMode === 'standard' || variantMode === 'best') {
-      stdRes = evalVariant(r.low, r.trend, r.avg, r.avg7, r.avg30, resaleMode, feePct, extraCost, excludeOutliers, onlyLiquid);
+      stdRes = evalVariant(r.id, r.low, r.trend, r.avg, r.avg7, r.avg30, resaleMode, feePct, extraCost, excludeOutliers, onlyLiquid, buyCondVal, sellCondVal, buyBasis);
     }
     if (variantMode === 'holo' || variantMode === 'best') {
-      holoRes = evalVariant(r.lowH, r.trendH, r.avgH, r.avg7H, r.avg30H, resaleMode, feePct, extraCost, excludeOutliers, onlyLiquid);
+      holoRes = evalVariant(r.id, r.lowH, r.trendH, r.avgH, r.avg7H, r.avg30H, resaleMode, feePct, extraCost, excludeOutliers, onlyLiquid, buyCondVal, sellCondVal, buyBasis);
     }
 
     let chosen = null;
@@ -862,6 +944,9 @@ function buildRowHtml(c, isExpanded) {
   const activeAvg30 = isHolo ? (c.avg30H ?? c.avg30) : c.avg30;
   const mStats = `${t('thLow')} ${fmtEur(c.buy)} · ${t('thResale')} ${fmtEur(c.resale)} · ${c.year || '?'}`;
 
+  const buyBadge = c.buySrc === 'verified' ? '<span class="ver-tag">&#10003;</span>' : (c.buySrc === 'est' ? '<span class="est-tag">~</span>' : '');
+  const sellBadge = c.sellSrc === 'verified' ? '<span class="ver-tag">&#10003;</span>' : (c.sellSrc === 'est' ? '<span class="est-tag">~</span>' : '');
+
   return `
     <td>
       <div class="card-title-wrap">
@@ -878,8 +963,8 @@ function buildRowHtml(c, isExpanded) {
     </td>
     <td>${escHtml(c.set)}</td>
     <td class="r muted">${c.year || '-'}</td>
-    <td class="r">${fmtEur(c.buy)}</td>
-    <td class="r">${fmtEur(c.resale)}</td>
+    <td class="r">${fmtEur(c.buy)}${buyBadge}</td>
+    <td class="r">${fmtEur(c.resale)}${sellBadge}</td>
     <td class="r muted avg-stack"><div>${fmtEur(activeAvg7)}</div><div>${fmtEur(activeAvg30)}</div></td>
     <td class="r profit-num">${c.profit >= 0 ? '+' : ''}${fmtEur(c.profit)}</td>
     <td class="r roi-num">${c.roi.toFixed(1)}%</td>
@@ -910,14 +995,16 @@ function applyCardArtToDom(expandRoot, cached) {
     img.onerror = () => {
       img.classList.add('hidden');
       if (noImg) {
-        noImg.textContent = t('noArt');
+        noImg.classList.remove('is-loading');
+        noImg.innerHTML = escHtml(t('noArt'));
         noImg.classList.remove('hidden');
       }
     };
     img.src = cached.picUrl;
     if (img.complete && img.naturalWidth > 0) showImg();
   } else if (noImg) {
-    noImg.textContent = t('noArt');
+    noImg.classList.remove('is-loading');
+    noImg.innerHTML = escHtml(t('noArt'));
   }
 }
 
@@ -933,7 +1020,10 @@ async function populateExpandArt(expandRoot, card) {
 
   if (!card.setId) {
     state.cardArtCache.set(card.id, { sub: null, picUrl: null });
-    if (noImg) noImg.textContent = t('noArt');
+    if (noImg) {
+      noImg.classList.remove('is-loading');
+      noImg.innerHTML = escHtml(t('noArt'));
+    }
     return;
   }
   try {
@@ -971,7 +1061,10 @@ async function populateExpandArt(expandRoot, card) {
     state.cardArtCache.set(card.id, result);
     if (expandRoot.isConnected) applyCardArtToDom(expandRoot, result);
   } catch (e) {
-    if (expandRoot.isConnected && noImg) noImg.textContent = t('noArt');
+    if (expandRoot.isConnected && noImg) {
+      noImg.classList.remove('is-loading');
+      noImg.innerHTML = escHtml(t('noArt'));
+    }
   }
 }
 
@@ -987,20 +1080,33 @@ function buildExpandTr(card, scope) {
   trExp.className = 'expand-row';
   trExp.dataset.expandId = String(card.id);
 
+  const verMap = state.verifiedConds[card.id] || {};
+  const benchBase = card.bench || card.resale || 0;
+
   const condRowsHtml = COND_ORDER.map((cid) => {
     const info = COND_MAP[cid];
     const lbl = state.lang === 'fr' ? info.fr : info.en;
     const isBuy = cid === buyInfo.val;
     const isSell = cid === sellInfo.val;
+    const pct = Math.round((info.factor || 1) * 100);
+    const estPrice = benchBase > 0 ? Math.round(benchBase * (info.factor || 1) * 100) / 100 : null;
+    const verVal = verMap[cid];
+    const hasVer = verVal != null && verVal > 0;
     return `
       <div class="cond-row ${isBuy || isSell ? 'is-active' : ''}">
         <div class="cond-row-l">
           <span class="cond-code">${info.code}</span>
           <span class="cond-name">${escHtml(lbl)}</span>
+          <span class="cond-pct">${pct}%</span>
           ${isBuy ? `<span class="var-pill buy-tag">${t('buyBadge')}</span>` : ''}
           ${isSell ? `<span class="var-pill sell-tag">${t('sellBadge')}</span>` : ''}
+          ${hasVer ? '<span class="ver-tag">&#10003;</span>' : ''}
         </div>
-        <a class="cond-link" href="${cmUrl(card.id, cid)}" target="_blank" rel="noopener">${t('openCond')}</a>
+        <div class="cond-row-r">
+          <span class="cond-est" title="Estimated from Cardmarket benchmark (~${pct}%)">${estPrice != null ? '~' + fmtEur(estPrice) : '-'}</span>
+          <input type="number" step="0.01" min="0" class="neu-well cond-ver-in" data-cond="${cid}" value="${hasVer ? verVal : ''}" placeholder="Live €" title="Enter verified Cardmarket price (€)" />
+          <a class="cond-link" href="${cmUrl(card.id, cid)}" target="_blank" rel="noopener">${t('openCond')}</a>
+        </div>
       </div>
     `;
   }).join('');
@@ -1027,7 +1133,7 @@ function buildExpandTr(card, scope) {
           <div class="exp-art-col">
             <div class="card-art-wrap neu-well">
               <img alt="${escHtml(parsed.base)}" class="card-art exp-art-img hidden" />
-              <div class="card-art-placeholder">${t('loadingArt')}</div>
+              <div class="card-art-placeholder is-loading"><div class="spinner"></div><span>${t('loadingArt')}</span></div>
             </div>
           </div>
 
@@ -1133,6 +1239,26 @@ function buildExpandTr(card, scope) {
     notify('Saved to Watchlist', `${parsed.base} (${buyInfo.code} → ${sellInfo.code}: ${profit >= 0 ? '+' : ''}${fmtEur(profit)})`, { type: 'ok', key: 'save' });
   };
 
+  trExp.querySelectorAll('.cond-ver-in').forEach((inp) => {
+    inp.onclick = (ev) => ev.stopPropagation();
+    inp.addEventListener('change', () => {
+      const cid = inp.dataset.cond;
+      setVerifiedCondPrice(card.id, cid, inp.value);
+      const valNum = parseFloat(inp.value);
+      if (cid === buyInfo.val && !Number.isNaN(valNum) && valNum > 0) {
+        buyIn.value = valNum;
+        refreshMiniCalc();
+      }
+      if (cid === sellInfo.val && !Number.isNaN(valNum) && valNum > 0) {
+        sellIn.value = valNum;
+        refreshMiniCalc();
+      }
+      runQuery();
+      renderFavorites();
+      notify('Verified price saved', `${parsed.base} (${COND_MAP[cid]?.code})`, { type: 'ok', duration: 2200, key: 'verprice' });
+    });
+  });
+
   trExp.querySelector(`[data-star]`).onclick = (ev) => {
     ev.stopPropagation();
     toggleFavorite(card);
@@ -1182,10 +1308,13 @@ function renderCardsTable() {
     const yMax = parseInt($('yearMaxNum').value || '2030', 10);
     const lMin = parseFloat($('minLowNum').value || '0') || 0;
     const lMax = parseFloat($('maxLowNum').value || '10000') || 10000;
-    const hint = (yMin > yMax) ? 'Year Min > Year Max. ' : (lMin > lMax ? 'Buy Min > Buy Max. ' : '');
-    tbody.innerHTML = `<tr><td colspan="9" class="empty">${escHtml(hint)}No matching cards. <button type="button" class="cond-link expand-btn" id="btnResetInline">${t('btnReset')}</button></td></tr>`;
+    const isGradeBuy = $('buyBasis')?.value === 'grade';
+    const hint = (yMin > yMax) ? 'Year Min > Year Max. ' : (lMin > lMax ? 'Buy Min > Buy Max. ' : (isGradeBuy ? 'Est. Grade Buy narrows spreads (try lower Min ROI % or Cardmarket Low). ' : ''));
+    tbody.innerHTML = `<tr><td colspan="9" class="empty">${escHtml(hint)}No matching cards. ${isGradeBuy ? '<button type="button" class="cond-link expand-btn" id="btnUseLowInline">Use Cardmarket Low</button> ' : ''}<button type="button" class="cond-link expand-btn" id="btnResetInline">${t('btnReset')}</button></td></tr>`;
     const rbtn = $('btnResetInline');
     if (rbtn) rbtn.onclick = resetFilters;
+    const lbtn = $('btnUseLowInline');
+    if (lbtn) lbtn.onclick = () => { $('buyBasis').value = 'low'; saveFilters(); runQuery(); renderFavorites(); };
     return;
   }
 
@@ -1246,6 +1375,11 @@ function toggleFavorite(card) {
     persistFavorites();
     notify(state.lang === 'fr' ? 'Ajouté aux favoris ★' : 'Added to Favorites ★', baseName, { type: 'ok', duration: 2400, key: 'fav' });
   }
+  document.querySelectorAll(`.star-btn[data-star="${card.id}"]`).forEach((b) => {
+    b.classList.remove('pop');
+    void b.offsetWidth;
+    b.classList.add('pop');
+  });
 }
 
 function renderFavorites() {
@@ -1399,6 +1533,7 @@ function saveFilters() {
     feePct: $('feePct').value,
     extraCost: $('extraCost').value,
     resaleMode: $('resaleMode').value,
+    buyBasis: $('buyBasis').value,
     variantMode: $('variantMode').value,
     buyCond: $('buyCond').value,
     sellCond: $('sellCond').value,
@@ -1435,6 +1570,7 @@ function restoreFilters() {
     if (obj.feePct != null) $('feePct').value = obj.feePct;
     if (obj.extraCost != null) $('extraCost').value = obj.extraCost;
     if (obj.resaleMode) $('resaleMode').value = obj.resaleMode;
+    if (obj.buyBasis) $('buyBasis').value = obj.buyBasis;
     if (obj.variantMode) {
       $('variantMode').value = obj.variantMode;
       document.querySelectorAll('#variantSeg .seg-btn').forEach((x) => {
@@ -1470,6 +1606,7 @@ function resetFilters() {
   $('feePct').value = '5.0';
   $('extraCost').value = '2.5';
   $('resaleMode').value = 'conservative';
+  $('buyBasis').value = 'low';
   $('variantMode').value = 'standard';
   document.querySelectorAll('#variantSeg .seg-btn').forEach((x) => x.classList.toggle('active', x.dataset.val === 'standard'));
   $('buyCond').value = '4';
@@ -1568,7 +1705,7 @@ function init() {
     };
   });
 
-  ['yearMin', 'yearMax', 'yearMinNum', 'yearMaxNum', 'minProfit', 'minProfitNum', 'minRoi', 'minRoiNum', 'minLow', 'minLowNum', 'maxLow', 'maxLowNum', 'minTrend', 'minTrendNum', 'feePct', 'extraCost', 'resaleMode', 'excludeOutliers', 'onlyLiquid', 'includeUnmapped', 'cardSearch', 'sortBy', 'sortDir', 'pageLimit'].forEach((id) => {
+  ['yearMin', 'yearMax', 'yearMinNum', 'yearMaxNum', 'minProfit', 'minProfitNum', 'minRoi', 'minRoiNum', 'minLow', 'minLowNum', 'maxLow', 'maxLowNum', 'minTrend', 'minTrendNum', 'feePct', 'extraCost', 'resaleMode', 'buyBasis', 'excludeOutliers', 'onlyLiquid', 'includeUnmapped', 'cardSearch', 'sortBy', 'sortDir', 'pageLimit'].forEach((id) => {
     $(id).addEventListener('input', () => { saveFilters(); scheduleQuery(); });
     $(id).addEventListener('change', () => { saveFilters(); scheduleQuery(20); });
   });
@@ -1581,7 +1718,7 @@ function init() {
   ['buyCond', 'sellCond'].forEach((id) => {
     $(id).addEventListener('change', () => {
       saveFilters();
-      renderCardsTable();
+      runQuery();
       renderFavorites();
     });
   });
@@ -1631,6 +1768,7 @@ function init() {
     notify(state.lang === 'fr' ? 'Favoris vidés' : 'Favorites cleared', '', { type: 'info', duration: 2200, key: 'fav' });
   };
 
+  loadVerifiedConds();
   loadFavorites();
   loadWatchlist();
   bootData(false);
