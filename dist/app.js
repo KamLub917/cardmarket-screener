@@ -5,12 +5,26 @@ const WATCH_KEY = 'cm_restore_watchlist_v2';
 const WATCH_V1_KEY = 'cm_restore_watchlist_v1';
 const FAV_KEY = 'cm_screener_favorites_v1';
 const VERIFIED_COND_KEY = 'cm_verified_conds_v1';
+const CT_TOKEN_KEY = 'cm_ct_token_v1';
 const FILTER_KEY = 'cm_screener_filters_v1';
 const THEME_KEY = 'cm_screener_theme_v1';
 const LANG_KEY = 'cm_screener_lang_v1';
 const IDB_NAME = 'cm_screener_db';
 const IDB_STORE = 'kv';
 const IDB_BUNDLE_KEY = 'catalog_bundle_v1';
+
+const REGION_PRESETS = {
+  all: { label: 'ALL', lang: '', cats: [] },
+  eng: { label: 'ENG', lang: '1', cats: ['english'], unmapped: false },
+  jap: { label: 'JAP', lang: '7', cats: ['japanese'], unmapped: false },
+  ita: { label: 'ITA', lang: '5', cats: ['english', 'french'], unmapped: false },
+  fra: { label: 'FRA', lang: '2', cats: ['english', 'french'], unmapped: false },
+  ger: { label: 'GER', lang: '3', cats: ['english', 'french'], unmapped: false },
+  esp: { label: 'ESP', lang: '4', cats: ['english', 'french'], unmapped: false },
+  por: { label: 'POR', lang: '8', cats: ['english', 'french'], unmapped: false },
+  kor: { label: 'KOR', lang: '10', cats: ['english', 'other'], unmapped: true },
+  zh:  { label: 'ZH',  lang: '6', cats: ['zh-hans'], unmapped: false },
+};
 
 const COND_ORDER = ['1', '2', '3', '4', '5', '6', '7'];
 const COND_MAP = {
@@ -62,7 +76,16 @@ const I18N = {
     swOutliers: 'Filter spike outliers (≤2.5x)',
     swLiquid: 'Require Avg7 & Avg30',
     swUnmapped: 'Unmapped sets',
-    secCatalogLang: 'Catalog Language',
+    secRegion: 'Card Region / Language',
+    btnLiveSync: ' Live',
+    liveModalTitle: '⚡ Live Condition Price Sources',
+    liveModalSub: 'Cardmarket blocks automated bots with Cloudflare Turnstile — use either clean option below:',
+    bmTitle: '1. 1-Click Cardmarket Tab Capture (Exact 1:1 Prices)',
+    bmDesc: 'Drag this button to your bookmarks bar (or copy it on phone). When viewing any card on Cardmarket, click the bookmark to send all MT/NM/EX/GD/LP/PL/PO floors back here.',
+    btnCopyBm: 'Copy Code',
+    ctTitle: '2. CardTrader EU API v2 (Free Bearer Token)',
+    ctDesc: 'Free CardTrader account token (200 req/10s) fetches live EUR seller floors per condition via our Cloudflare proxy without CAPTCHAs.',
+    btnTestCt: 'Save & Test',
     secExpansions: 'Expansions',
     phExpSearch: 'Filter expansion...',
     phCardSearch: 'Search card or set...',
@@ -160,7 +183,16 @@ const I18N = {
     swOutliers: 'Filtrer les pics (≤2.5x)',
     swLiquid: 'Exiger Moy7 & Moy30',
     swUnmapped: 'Sets non mappés',
-    secCatalogLang: 'Langue du catalogue',
+    secRegion: 'Région / Langue',
+    btnLiveSync: ' Direct',
+    liveModalTitle: '⚡ Sources de Prix par État',
+    liveModalSub: 'Cardmarket bloque les robots via Cloudflare Turnstile — utilisez une des deux méthodes sûres :',
+    bmTitle: '1. Capture Onglet Cardmarket en 1 Clic (Prix 1:1 exacts)',
+    bmDesc: 'Glissez ce bouton dans vos favoris (ou copiez sur mobile). Sur une fiche Cardmarket ouverte, cliquez dessus pour importer MT/NM/EX/GD/LP/PL/PO ici.',
+    btnCopyBm: 'Copier Code',
+    ctTitle: '2. API CardTrader EU v2 (Jeton Gratuit)',
+    ctDesc: 'Un jeton CardTrader gratuit (200 req/10s) récupère les prix EUR en direct par état via notre proxy Cloudflare sans CAPTCHA.',
+    btnTestCt: 'Tester & Enreg.',
     secExpansions: 'Extensions',
     phExpSearch: 'Filtrer une extension...',
     phCardSearch: 'Chercher carte ou set...',
@@ -642,12 +674,139 @@ function renderCatalogChips() {
     el.onclick = () => {
       if (state.selectedCatalogs.has(c)) state.selectedCatalogs.delete(c);
       else state.selectedCatalogs.add(c);
+      if ($('regionLang')) $('regionLang').value = 'custom';
+      document.querySelectorAll('#regionBtns .reg-btn').forEach((b) => b.classList.remove('on'));
       renderCatalogChips();
       renderExpansions();
       saveFilters();
       scheduleQuery(40);
     };
     wrap.appendChild(el);
+  }
+}
+
+function applyRegion(regKey, trigger = true) {
+  const preset = REGION_PRESETS[regKey] || REGION_PRESETS.eng;
+  if ($('regionLang')) $('regionLang').value = regKey;
+  if ($('linkLang')) $('linkLang').value = preset.lang;
+  if ($('regionBadge')) $('regionBadge').textContent = preset.lang ? `${preset.label} · ?lang=${preset.lang}` : 'ALL';
+  document.querySelectorAll('#regionBtns .reg-btn').forEach((b) => {
+    b.classList.toggle('on', b.dataset.reg === regKey);
+  });
+  state.selectedCatalogs = new Set(preset.cats);
+  if (typeof preset.unmapped === 'boolean' && $('includeUnmapped')) {
+    $('includeUnmapped').checked = preset.unmapped;
+  }
+  state.selectedExpIds.clear();
+  renderCatalogChips();
+  renderExpansions();
+  if (trigger) {
+    saveFilters();
+    runQuery();
+    renderFavorites();
+    renderWatchlist();
+  }
+}
+
+function buildBookmarkletCode() {
+  const origin = typeof window !== 'undefined' && window.location.origin.startsWith('http')
+    ? window.location.origin
+    : 'https://pokeflip-eu.pages.dev';
+  const fn = function (dest) {
+    const id = new URLSearchParams(location.search).get('idProduct') || (location.href.match(/idProduct=(\d+)/) || [])[1];
+    if (!id) { alert('Open a Cardmarket card product page first (idProduct=...).'); return; }
+    const rules = [['2', /\b(near\s*mint|nm)\b/i], ['3', /\b(excellent|ex)\b/i], ['4', /\b(good|gd)\b/i], ['5', /\b(light(?:ly)?\s*played|lp)\b/i], ['6', /\b(played|pl)\b/i], ['7', /\b(poor|po)\b/i], ['1', /\b(mint|mt)\b/i]];
+    const out = {};
+    document.querySelectorAll('.article-row, .table-body .row, tr').forEach((r) => {
+      const txt = r.textContent || '';
+      const pm = txt.match(/(\d[\d.,]*\s*€|€\s*\d[\d.,]*)/);
+      if (!pm) return;
+      let num = pm[0].replace(/[^\d.,]/g, '');
+      if (num.includes(',') && num.includes('.')) num = num.lastIndexOf(',') > num.lastIndexOf('.') ? num.replace(/\./g, '').replace(',', '.') : num.replace(/,/g, '');
+      else if (num.includes(',')) num = num.replace(',', '.');
+      const v = parseFloat(num);
+      if (!v || v <= 0) return;
+      const cel = r.querySelector('.product-condition, [data-original-title], .badge');
+      const ctxt = cel ? ((cel.getAttribute('data-original-title') || '') + ' ' + (cel.getAttribute('title') || '') + ' ' + cel.textContent) : txt;
+      for (const [k, re] of rules) {
+        if (re.test(ctxt)) { if (!out[k] || v < out[k]) out[k] = Math.round(v * 100) / 100; break; }
+      }
+    });
+    if (!Object.keys(out).length) { alert('No condition offers detected on this Cardmarket page.'); return; }
+    const url = dest + '#cmfill=' + id + ':' + encodeURIComponent(JSON.stringify(out));
+    window.open(url, '_blank');
+  };
+  return 'javascript:(' + fn.toString() + ')(' + JSON.stringify(origin + '/') + ')';
+}
+
+function checkHashImport() {
+  const h = window.location.hash || '';
+  if (!h.startsWith('#cmfill=')) return;
+  try {
+    const raw = h.slice('#cmfill='.length);
+    const sep = raw.indexOf(':');
+    if (sep <= 0) return;
+    const id = parseInt(raw.slice(0, sep), 10);
+    const data = JSON.parse(decodeURIComponent(raw.slice(sep + 1)));
+    if (!id || !data || typeof data !== 'object') return;
+    let applied = 0;
+    for (const [k, v] of Object.entries(data)) {
+      if (COND_MAP[k] && Number(v) > 0) {
+        setVerifiedCondPrice(id, k, v);
+        applied++;
+      }
+    }
+    if (applied > 0) {
+      state.expandedId = id;
+      state.expandedScope = 'screener';
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      runQuery();
+      renderFavorites();
+      notify('Live Cardmarket prices synced', `Loaded ${applied} condition tier(s) for #${id}.`, { type: 'ok', key: 'cmfill' });
+    }
+  } catch (e) {}
+}
+
+async function fetchCardTraderForCard(card, btnEl) {
+  const token = (safeStorageGet(CT_TOKEN_KEY) || '').trim();
+  if (!token) {
+    $('syncModalBackdrop')?.classList.remove('hidden');
+    notify('CardTrader token needed', 'Add a free CardTrader Bearer token or use the Cardmarket bookmarklet.', { type: 'info', key: 'ct' });
+    return;
+  }
+  const origTxt = btnEl ? btnEl.textContent : '';
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = '...'; }
+  try {
+    const lang = $('linkLang')?.value || '';
+    const qs = new URLSearchParams({
+      idProduct: String(card.id),
+      setName: card.set || '',
+      cardName: card.name || '',
+      lang,
+      foil: card.variant === 'Holo' ? '1' : '0',
+    });
+    const res = await fetch(`./api/ct?${qs.toString()}`, { headers: { 'X-CT-Token': token } });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    const map = data.lowestByCond || {};
+    let count = 0;
+    for (const [cid, val] of Object.entries(map)) {
+      if (COND_MAP[cid] && Number(val) > 0) {
+        setVerifiedCondPrice(card.id, cid, val);
+        count++;
+      }
+    }
+    if (count > 0) {
+      runQuery();
+      renderFavorites();
+      notify('CardTrader EU offers synced', `${splitCardName(card.name).base}: ${count} grade(s) from ${data.offersCount} live offers.`, { type: 'ok', key: 'ct' });
+    } else {
+      notify('No CardTrader offers', `0 live EUR listings found for ${splitCardName(card.name).base} (${lang ? 'filtered lang' : 'all'}).`, { type: 'warn', key: 'ct' });
+    }
+  } catch (err) {
+    notify('CardTrader sync failed', err.message, { type: 'err', key: 'ct' });
+  } finally {
+    if (btnEl && btnEl.isConnected) { btnEl.disabled = false; btnEl.textContent = origTxt; }
   }
 }
 
@@ -1168,7 +1327,10 @@ function buildExpandTr(card, scope) {
           <div class="exp-panel-box neu-raised exp-conds-col">
             <div class="exp-panel-title">
               <span>${t('condTitle')}</span>
-              <span class="blue-txt">${buyInfo.code} &rarr; ${sellInfo.code}</span>
+              <div style="display:flex;gap:6px;align-items:center">
+                <button type="button" class="mini-btn exp-sync-ct" title="Fetch CardTrader live EU offers / Sync setup">&#9889; Live</button>
+                <span class="blue-txt">${buyInfo.code} &rarr; ${sellInfo.code}</span>
+              </div>
             </div>
             <div class="cond-matrix">${condRowsHtml}</div>
             <div class="cond-note">${t('condNote')}</div>
@@ -1258,6 +1420,11 @@ function buildExpandTr(card, scope) {
       notify('Verified price saved', `${parsed.base} (${COND_MAP[cid]?.code})`, { type: 'ok', duration: 2200, key: 'verprice' });
     });
   });
+
+  trExp.querySelector('.exp-sync-ct').onclick = (ev) => {
+    ev.stopPropagation();
+    fetchCardTraderForCard(card, ev.currentTarget);
+  };
 
   trExp.querySelector(`[data-star]`).onclick = (ev) => {
     ev.stopPropagation();
@@ -1537,6 +1704,7 @@ function saveFilters() {
     variantMode: $('variantMode').value,
     buyCond: $('buyCond').value,
     sellCond: $('sellCond').value,
+    regionLang: $('regionLang')?.value || 'eng',
     linkLang: $('linkLang').value,
     excludeOutliers: $('excludeOutliers').checked,
     onlyLiquid: $('onlyLiquid').checked,
@@ -1579,8 +1747,13 @@ function restoreFilters() {
     }
     if (obj.buyCond) $('buyCond').value = obj.buyCond;
     if (obj.sellCond) $('sellCond').value = obj.sellCond;
-    if (obj.linkLang !== undefined) $('linkLang').value = String(obj.linkLang);
-    else if (typeof obj.englishOnlyLinks === 'boolean') $('linkLang').value = obj.englishOnlyLinks ? '1' : '';
+    if (obj.regionLang && REGION_PRESETS[obj.regionLang]) {
+      applyRegion(obj.regionLang, false);
+    } else if (obj.linkLang !== undefined) {
+      $('linkLang').value = String(obj.linkLang);
+    } else if (typeof obj.englishOnlyLinks === 'boolean') {
+      $('linkLang').value = obj.englishOnlyLinks ? '1' : '';
+    }
     if (typeof obj.excludeOutliers === 'boolean') $('excludeOutliers').checked = obj.excludeOutliers;
     if (typeof obj.onlyLiquid === 'boolean') $('onlyLiquid').checked = obj.onlyLiquid;
     if (typeof obj.includeUnmapped === 'boolean') $('includeUnmapped').checked = obj.includeUnmapped;
@@ -1611,7 +1784,6 @@ function resetFilters() {
   document.querySelectorAll('#variantSeg .seg-btn').forEach((x) => x.classList.toggle('active', x.dataset.val === 'standard'));
   $('buyCond').value = '4';
   $('sellCond').value = '2';
-  $('linkLang').value = '1';
   $('excludeOutliers').checked = true;
   $('onlyLiquid').checked = true;
   $('includeUnmapped').checked = false;
@@ -1620,16 +1792,14 @@ function resetFilters() {
   $('sortBy').value = 'profit';
   $('sortDir').value = 'desc';
   $('pageLimit').value = '200';
-  state.selectedCatalogs = new Set(['english']);
-  state.selectedExpIds.clear();
+  applyRegion('eng', false);
   state.expandedId = null;
   state.expandedScope = null;
   refreshAllSliders();
-  renderCatalogChips();
-  renderExpansions();
   saveFilters();
   runQuery();
   renderFavorites();
+  renderWatchlist();
   notify('Filters reset', 'Restored default era and profit sliders.', { type: 'info', duration: 2400, key: 'reset' });
 }
 
@@ -1709,18 +1879,16 @@ function init() {
     $(id).addEventListener('input', () => { saveFilters(); scheduleQuery(); });
     $(id).addEventListener('change', () => { saveFilters(); scheduleQuery(20); });
   });
-  $('linkLang').addEventListener('change', () => {
-    saveFilters();
-    renderCardsTable();
-    renderFavorites();
-    renderWatchlist();
-  });
   ['buyCond', 'sellCond'].forEach((id) => {
     $(id).addEventListener('change', () => {
       saveFilters();
       runQuery();
       renderFavorites();
     });
+  });
+
+  document.querySelectorAll('#regionBtns .reg-btn').forEach((btn) => {
+    btn.onclick = () => applyRegion(btn.dataset.reg, true);
   });
 
   $('expSearch').addEventListener('input', renderExpansions);
@@ -1731,18 +1899,48 @@ function init() {
     renderExpansions();
     scheduleQuery(20);
   };
-  $('btnCatEn').onclick = () => {
-    state.selectedCatalogs = new Set(['english']);
-    renderCatalogChips(); renderExpansions(); saveFilters(); scheduleQuery(20);
+
+  $('btnLiveSync').onclick = () => $('syncModalBackdrop')?.classList.remove('hidden');
+  $('btnCloseSyncModal').onclick = () => $('syncModalBackdrop')?.classList.add('hidden');
+  $('syncModalBackdrop').onclick = (ev) => {
+    if (ev.target === $('syncModalBackdrop')) $('syncModalBackdrop').classList.add('hidden');
   };
-  $('btnCatFr').onclick = () => {
-    state.selectedCatalogs = new Set(['french']);
-    renderCatalogChips(); renderExpansions(); saveFilters(); scheduleQuery(20);
+  if ($('bmLink')) $('bmLink').href = buildBookmarkletCode();
+  $('btnCopyBm').onclick = async () => {
+    const code = buildBookmarkletCode();
+    try {
+      await navigator.clipboard.writeText(code);
+      notify('Bookmarklet copied', 'Save as a browser bookmark and run on any Cardmarket card tab.', { type: 'ok', key: 'bm' });
+    } catch (e) {
+      notify('Drag button or copy link', 'Copy the Grab CM Prices link URL to add it as a bookmark.', { type: 'info', key: 'bm' });
+    }
   };
-  $('btnCatAll').onclick = () => {
-    state.selectedCatalogs = new Set();
-    renderCatalogChips(); renderExpansions(); saveFilters(); scheduleQuery(20);
+  const savedCt = safeStorageGet(CT_TOKEN_KEY) || '';
+  if ($('ctTokenIn')) $('ctTokenIn').value = savedCt;
+  if ($('ctStatus')) $('ctStatus').textContent = savedCt ? 'Token saved' : 'Not configured';
+  $('btnTestCt').onclick = async () => {
+    const tok = ($('ctTokenIn').value || '').trim();
+    if (!tok) { notify('Enter token', 'Paste your CardTrader Bearer token first.', { type: 'warn', key: 'ct' }); return; }
+    $('ctStatus').textContent = 'Testing...';
+    try {
+      const res = await fetch('./api/ct?action=test', { headers: { 'X-CT-Token': tok } });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      safeStorageSet(CT_TOKEN_KEY, tok);
+      $('ctStatus').textContent = `Connected (${data.name})`;
+      notify('CardTrader connected', `Live EU pricing active for ${data.name}.`, { type: 'ok', key: 'ct' });
+    } catch (err) {
+      $('ctStatus').textContent = 'Auth error';
+      notify('CardTrader test failed', err.message, { type: 'err', key: 'ct' });
+    }
   };
+  $('btnClearCt').onclick = () => {
+    safeStorageSet(CT_TOKEN_KEY, '');
+    if ($('ctTokenIn')) $('ctTokenIn').value = '';
+    if ($('ctStatus')) $('ctStatus').textContent = 'Not configured';
+    notify('Token cleared', '', { type: 'info', key: 'ct' });
+  };
+  window.addEventListener('hashchange', checkHashImport);
 
   $('btnReloadData').onclick = () => bootData(true);
   $('btnResetFilters').onclick = resetFilters;
@@ -1771,6 +1969,7 @@ function init() {
   loadVerifiedConds();
   loadFavorites();
   loadWatchlist();
+  checkHashImport();
   bootData(false);
 }
 

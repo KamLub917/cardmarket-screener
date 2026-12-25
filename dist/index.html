@@ -38,6 +38,7 @@
     </div>
 
     <div class="top-actions">
+      <button type="button" class="btn neu-raised small" id="btnLiveSync" title="Live Condition Sync &amp; CardTrader API">&#9889;<span class="hide-xs" data-i18n="btnLiveSync"> Live</span></button>
       <button type="button" class="btn neu-raised small" id="btnLangToggle" title="Switch UI language (EN / FR)">EN</button>
       <button type="button" class="btn neu-raised small theme-btn" id="btnThemeToggle" title="Switch Dark / Light theme">
         <span id="themeIcon" aria-hidden="true">&#9788;</span>
@@ -93,6 +94,28 @@
           </div>
           <input type="range" id="yearMax" min="1995" max="2026" value="2010" />
         </div>
+      </section>
+
+      <section class="neu-raised ctrl-block">
+        <div class="panel-head">
+          <span data-i18n="secRegion">Region / Language</span>
+          <span class="muted" id="regionBadge">ENG &middot; ?lang=1</span>
+        </div>
+        <input type="hidden" id="regionLang" value="eng" />
+        <input type="hidden" id="linkLang" value="1" />
+        <div class="region-grid" id="regionBtns">
+          <button type="button" class="reg-btn" data-reg="all">ALL</button>
+          <button type="button" class="reg-btn on" data-reg="eng">ENG</button>
+          <button type="button" class="reg-btn" data-reg="jap">JAP</button>
+          <button type="button" class="reg-btn" data-reg="ita">ITA</button>
+          <button type="button" class="reg-btn" data-reg="fra">FRA</button>
+          <button type="button" class="reg-btn" data-reg="ger">GER</button>
+          <button type="button" class="reg-btn" data-reg="esp">ESP</button>
+          <button type="button" class="reg-btn" data-reg="por">POR</button>
+          <button type="button" class="reg-btn" data-reg="kor">KOR</button>
+          <button type="button" class="reg-btn" data-reg="zh">ZH</button>
+        </div>
+        <div class="cat-chips" id="catalogChips" style="margin-top:8px"></div>
       </section>
 
       <section class="neu-raised ctrl-block">
@@ -181,20 +204,6 @@
           </div>
         </div>
 
-        <label class="field" style="margin-top:8px">
-          <span data-i18n="lblLinkLang">Cardmarket Link Language</span>
-          <select id="linkLang" class="neu-well custom-select">
-            <option value="1" selected>English (?language=1)</option>
-            <option value="2">Fran&ccedil;ais (?language=2)</option>
-            <option value="3">Deutsch (?language=3)</option>
-            <option value="4">Espa&ntilde;ol (?language=4)</option>
-            <option value="5">Italiano (?language=5)</option>
-            <option value="7">Japanese (?language=7)</option>
-            <option value="6">Chinese-S (?language=6)</option>
-            <option value="" data-i18n="optAllLang">All Languages</option>
-          </select>
-        </label>
-
         <div class="switches">
           <label class="switch-row">
             <span data-i18n="swOutliers">Filter spike outliers (&le;2.5x)</span>
@@ -212,18 +221,6 @@
             <span class="switch-track"></span>
           </label>
         </div>
-      </section>
-
-      <section class="neu-raised ctrl-block">
-        <div class="panel-head">
-          <span data-i18n="secCatalogLang">Catalog Language</span>
-          <div class="preset-row">
-            <button type="button" class="mini-btn" id="btnCatEn">EN</button>
-            <button type="button" class="mini-btn" id="btnCatFr">FR</button>
-            <button type="button" class="mini-btn" id="btnCatAll" data-i18n="btnAll">All</button>
-          </div>
-        </div>
-        <div class="cat-chips" id="catalogChips"></div>
       </section>
 
       <section class="neu-raised ctrl-block exp-panel">
@@ -413,6 +410,40 @@
       </table>
     </div>
   </main>
+
+  <div class="modal-backdrop hidden" id="syncModalBackdrop">
+    <div class="modal-box neu-raised">
+      <div class="expand-head">
+        <div class="expand-head-left">
+          <h3 data-i18n="liveModalTitle">&#9889; Live Condition Price Sources</h3>
+          <div class="muted" data-i18n="liveModalSub">Cardmarket blocks automated bots with Cloudflare Turnstile — use either clean option below:</div>
+        </div>
+        <button type="button" class="btn small neu-raised" id="btnCloseSyncModal" data-i18n="hideBtn">Close</button>
+      </div>
+
+      <div class="exp-panel-box neu-well">
+        <div class="exp-panel-title"><span data-i18n="bmTitle">1. 1-Click Cardmarket Tab Capture (Exact 1:1 Prices)</span></div>
+        <p class="cond-note" style="margin:0" data-i18n="bmDesc">Drag this button to your bookmarks bar (or copy it on phone). When viewing any card on Cardmarket, click the bookmark to send all MT/NM/EX/GD/LP/PL/PO floors back here.</p>
+        <div class="subbar-actions" style="margin-top:4px">
+          <a id="bmLink" class="bm-pill" href="#">Grab CM Prices</a>
+          <button type="button" class="btn small neu-raised" id="btnCopyBm" data-i18n="btnCopyBm">Copy Code</button>
+        </div>
+      </div>
+
+      <div class="exp-panel-box neu-well">
+        <div class="exp-panel-title">
+          <span data-i18n="ctTitle">2. CardTrader EU API v2 (Free Bearer Token)</span>
+          <span class="muted" id="ctStatus">Not configured</span>
+        </div>
+        <p class="cond-note" style="margin:0" data-i18n="ctDesc">Free CardTrader account token (200 req/10s) fetches live EUR seller floors per condition via our Cloudflare proxy without CAPTCHAs.</p>
+        <div class="subbar-actions" style="margin-top:4px">
+          <input type="password" id="ctTokenIn" class="neu-well" style="flex:1;min-width:160px;padding:6px 10px;border-radius:8px;color:var(--text)" placeholder="CardTrader Bearer token..." />
+          <button type="button" class="btn small blue" id="btnTestCt" data-i18n="btnTestCt">Save &amp; Test</button>
+          <button type="button" class="btn small neu-raised" id="btnClearCt" data-i18n="btnClear">Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div id="toastHost" class="toast-host" aria-live="polite"></div>
 
