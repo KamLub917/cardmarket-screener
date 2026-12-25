@@ -221,6 +221,7 @@ const state = {
   catalog: [],
   byId: new Map(),
   setDetailsCache: new Map(),
+  cardArtCache: new Map(),
   selectedCatalogs: new Set(['english']),
   selectedExpIds: new Set(),
   items: [],
@@ -893,13 +894,45 @@ function buildRowHtml(c, isExpanded) {
   `;
 }
 
-async function populateExpandArt(expandRoot, card) {
+function applyCardArtToDom(expandRoot, cached) {
   const img = expandRoot.querySelector('.exp-art-img');
   const noImg = expandRoot.querySelector('.card-art-placeholder');
   const subEl = expandRoot.querySelector('.exp-sub');
+  if (cached.sub && subEl) subEl.textContent = cached.sub;
+  if (cached.picUrl && img) {
+    const showImg = () => {
+      if (expandRoot.isConnected) {
+        img.classList.remove('hidden');
+        if (noImg) noImg.classList.add('hidden');
+      }
+    };
+    img.onload = showImg;
+    img.onerror = () => {
+      img.classList.add('hidden');
+      if (noImg) {
+        noImg.textContent = t('noArt');
+        noImg.classList.remove('hidden');
+      }
+    };
+    img.src = cached.picUrl;
+    if (img.complete && img.naturalWidth > 0) showImg();
+  } else if (noImg) {
+    noImg.textContent = t('noArt');
+  }
+}
+
+async function populateExpandArt(expandRoot, card) {
+  const cached = state.cardArtCache.get(card.id);
+  if (cached) {
+    applyCardArtToDom(expandRoot, cached);
+    return;
+  }
+
+  const noImg = expandRoot.querySelector('.card-art-placeholder');
   const parsed = splitCardName(card.name);
 
   if (!card.setId) {
+    state.cardArtCache.set(card.id, { sub: null, picUrl: null });
     if (noImg) noImg.textContent = t('noArt');
     return;
   }
@@ -909,7 +942,8 @@ async function populateExpandArt(expandRoot, card) {
       setData = await fetchJsonWithRetry(`${CC_BASE}/sets/${card.setId}.json`, { tries: 2, timeoutMs: 8000 });
       state.setDetailsCache.set(card.setId, setData);
     }
-    if (!expandRoot.isConnected) return;
+    let resolvedSub = null;
+    let resolvedPic = null;
     if (setData && Array.isArray(setData.cards)) {
       let cinfo = card.ccId ? setData.cards.find((x) => String(x.id || '') === String(card.ccId)) : null;
       if (!cinfo) {
@@ -926,30 +960,16 @@ async function populateExpandArt(expandRoot, card) {
       if (cinfo) {
         const numObj = cinfo.number;
         const numStr = (typeof numObj === 'object' && numObj) ? (numObj.printed || numObj.short || cinfo.id) : (numObj || cinfo.id);
-        if (subEl && (cinfo.rarity || numStr)) {
-          subEl.textContent = `${card.set} #${numStr}${cinfo.rarity ? ' · ' + cinfo.rarity : ''} · ${card.year || '?'} · id=${card.id}`;
+        if (cinfo.rarity || numStr) {
+          resolvedSub = `${card.set} #${numStr}${cinfo.rarity ? ' · ' + cinfo.rarity : ''} · ${card.year || '?'} · id=${card.id}`;
         }
         const picId = cinfo.picture?.front?.image || cinfo.picture?.image || (typeof cinfo.picture === 'string' ? cinfo.picture : null);
-        if (picId && img) {
-          img.onload = () => {
-            if (expandRoot.isConnected) {
-              img.classList.remove('hidden');
-              if (noImg) noImg.classList.add('hidden');
-            }
-          };
-          img.onerror = () => {
-            img.classList.add('hidden');
-            if (noImg) {
-              noImg.textContent = t('noArt');
-              noImg.classList.remove('hidden');
-            }
-          };
-          img.src = `https://img.cardcorpus.com/s1/480/${picId}.avif`;
-          return;
-        }
+        if (picId) resolvedPic = `https://img.cardcorpus.com/s1/480/${picId}.avif`;
       }
     }
-    if (noImg) noImg.textContent = t('noArt');
+    const result = { sub: resolvedSub, picUrl: resolvedPic };
+    state.cardArtCache.set(card.id, result);
+    if (expandRoot.isConnected) applyCardArtToDom(expandRoot, result);
   } catch (e) {
     if (expandRoot.isConnected && noImg) noImg.textContent = t('noArt');
   }
@@ -1124,7 +1144,6 @@ function buildExpandTr(card, scope) {
     else renderCardsTable();
   };
 
-  populateExpandArt(trExp, card);
   return trExp;
 }
 
@@ -1172,6 +1191,7 @@ function renderCardsTable() {
 
   tbody.innerHTML = '';
   const frag = document.createDocumentFragment();
+  let expPending = null;
   for (const c of state.items) {
     const isExp = state.expandedId === c.id && state.expandedScope === 'screener';
     const tr = document.createElement('tr');
@@ -1180,9 +1200,14 @@ function renderCardsTable() {
     tr.innerHTML = buildRowHtml(c, isExp);
     attachCardRowHandlers(tr, c, 'screener');
     frag.appendChild(tr);
-    if (isExp) frag.appendChild(buildExpandTr(c, 'screener'));
+    if (isExp) {
+      const trExp = buildExpandTr(c, 'screener');
+      frag.appendChild(trExp);
+      expPending = [trExp, c];
+    }
   }
   tbody.appendChild(frag);
+  if (expPending) populateExpandArt(expPending[0], expPending[1]);
 }
 
 function loadFavorites() {
@@ -1241,6 +1266,7 @@ function renderFavorites() {
 
   tbody.innerHTML = '';
   const frag = document.createDocumentFragment();
+  let expPending = null;
   for (const c of list) {
     const isExp = state.expandedId === c.id && state.expandedScope === 'favorites';
     const tr = document.createElement('tr');
@@ -1249,9 +1275,14 @@ function renderFavorites() {
     tr.innerHTML = buildRowHtml(c, isExp);
     attachCardRowHandlers(tr, c, 'favorites');
     frag.appendChild(tr);
-    if (isExp) frag.appendChild(buildExpandTr(c, 'favorites'));
+    if (isExp) {
+      const trExp = buildExpandTr(c, 'favorites');
+      frag.appendChild(trExp);
+      expPending = [trExp, c];
+    }
   }
   tbody.appendChild(frag);
+  if (expPending) populateExpandArt(expPending[0], expPending[1]);
 }
 
 function exportFavoritesCsv() {

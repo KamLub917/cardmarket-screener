@@ -591,8 +591,17 @@ tr.expand-row > td {
   .fav-search { width: 100%; }
 
   /* Mobile stacked card view */
-  table, thead, tbody, tr, td { display: block; width: 100%; }
-  thead { display: none; }
+  .table-wrap > table,
+  .table-wrap > table > thead,
+  .table-wrap > table > tbody,
+  .table-wrap > table > tbody > tr,
+  .table-wrap > table > tbody > tr > td { display: block; width: 100%; }
+  .table-wrap > table > thead { display: none; }
+  table.pg-table { display: table; width: 100%; }
+  .pg-table thead { display: table-header-group; }
+  .pg-table tbody { display: table-row-group; }
+  .pg-table tr { display: table-row; }
+  .pg-table th, .pg-table td { display: table-cell; width: auto; }
   #cardsBody tr.card-row,
   #favBody tr.card-row {
     padding: 12px;
@@ -651,6 +660,6 @@ tr.expand-row > td {
 
   .card-tags { max-width: 58vw; }
   .act-group { width: 100%; justify-content: flex-start; gap: 5px; }
-  .cond-link { flex: 1; text-align: center; padding: 6px 4px; font-size: 10.5px; }
+  .act-group .cond-link { flex: 1; text-align: center; padding: 6px 4px; font-size: 10.5px; }
   .toast-host { left: 12px; right: 12px; bottom: 12px; max-width: none; }
 }
