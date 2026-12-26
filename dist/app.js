@@ -28,13 +28,13 @@ const REGION_PRESETS = {
 
 const COND_ORDER = ['1', '2', '3', '4', '5', '6', '7'];
 const COND_MAP = {
-  '1': { code: 'MT', en: 'Mint', fr: 'Neuve', factor: 1.25 },
-  '2': { code: 'NM', en: 'Near Mint', fr: 'Presque neuve', factor: 1.00 },
-  '3': { code: 'EX', en: 'Excellent', fr: 'Excellente', factor: 0.85 },
-  '4': { code: 'GD', en: 'Good', fr: 'Bonne', factor: 0.70 },
-  '5': { code: 'LP', en: 'Light Played', fr: 'Légèrement jouée', factor: 0.55 },
-  '6': { code: 'PL', en: 'Played', fr: 'Jouée', factor: 0.40 },
-  '7': { code: 'PO', en: 'Poor', fr: 'Médiocre', factor: 0.25 },
+  '1': { code: 'MT', en: 'Mint', it: 'Mint', factor: 1.25 },
+  '2': { code: 'NM', en: 'Near Mint', it: 'Near Mint', factor: 1.00 },
+  '3': { code: 'EX', en: 'Excellent', it: 'Eccellente', factor: 0.85 },
+  '4': { code: 'GD', en: 'Good', it: 'Buono', factor: 0.70 },
+  '5': { code: 'LP', en: 'Light Played', it: 'Light Played', factor: 0.55 },
+  '6': { code: 'PL', en: 'Played', it: 'Giocato', factor: 0.40 },
+  '7': { code: 'PO', en: 'Poor', it: 'Scarso', factor: 0.25 },
 };
 
 const I18N = {
@@ -145,111 +145,111 @@ const I18N = {
     mProfit: 'Est. Net Profit',
     mRoi: 'Est. ROI',
   },
-  fr: {
+  it: {
     brandTitle: 'Cardmarket Screener',
-    tabScreener: 'Analyse',
-    tabFavorites: 'Favoris',
-    tabWatchlist: 'Suivi',
-    themeLight: 'Clair',
-    themeDark: 'Sombre',
-    btnFilters: 'Filtres',
-    btnReset: 'Réinit.',
-    btnReload: 'Actualiser',
-    btnDone: 'OK',
-    btnAll: 'Tous',
-    btnClear: 'Vider',
-    btnExportCsv: 'Exporter CSV',
-    secEra: 'Époque de sortie',
-    lblYearMin: 'Année Min',
-    lblYearMax: 'Année Max',
-    secSpread: 'Marge & Plancher',
-    lblMinProfit: 'Profit Net Min (€)',
+    tabScreener: 'Analisi',
+    tabFavorites: 'Preferiti',
+    tabWatchlist: 'Osservati',
+    themeLight: 'Chiaro',
+    themeDark: 'Scuro',
+    btnFilters: 'Filtri',
+    btnReset: 'Reset',
+    btnReload: 'Aggiorna',
+    btnDone: 'Fine',
+    btnAll: 'Tutti',
+    btnClear: 'Svuota',
+    btnExportCsv: 'Esporta CSV',
+    secEra: 'Periodo di uscita',
+    lblYearMin: 'Anno Min',
+    lblYearMax: 'Anno Max',
+    secSpread: 'Margine & Minimo',
+    lblMinProfit: 'Profitto Netto Min (€)',
     lblMinRoi: 'ROI Min (%)',
-    lblBuyMin: 'Achat Min (€)',
-    lblBuyMax: 'Achat Max (€)',
-    lblMinResale: 'Revente Min (€)',
-    lblFee: 'Frais (%)',
-    lblRestore: 'Restaur. (€)',
-    secValuation: 'Évaluation',
-    lblBenchmark: 'Référence Revente',
-    lblBuyBasis: 'Base Prix Achat',
-    optBuyLow: 'Min Cardmarket (Moins cher)',
-    optBuyGrade: 'Est. État % (PO 25%..MT 125%)',
+    lblBuyMin: 'Acquisto Min (€)',
+    lblBuyMax: 'Acquisto Max (€)',
+    lblMinResale: 'Rivendita Min (€)',
+    lblFee: 'Commissione (%)',
+    lblRestore: 'Restauro (€)',
+    secValuation: 'Valutazione',
+    lblBenchmark: 'Riferimento Rivendita',
+    lblBuyBasis: 'Base Prezzo Acquisto',
+    optBuyLow: 'Min Cardmarket (Più basso)',
+    optBuyGrade: 'Stima Stato % (PO 25%..MT 125%)',
     lblVariant: 'Variante',
     varNormal: 'Normale',
-    varBest: 'Meilleure',
-    lblLinkLang: 'Langue des liens Cardmarket',
-    optAllLang: 'Toutes les langues',
-    swOutliers: 'Filtrer les pics (≤2.5x)',
-    swLiquid: 'Exiger Moy7 & Moy30',
-    swUnmapped: 'Sets non mappés',
-    secRegion: 'Région / Langue',
-    btnLiveSync: ' Direct',
-    liveModalTitle: '⚡ Sources de Prix par État',
-    liveModalSub: 'Cardmarket bloque les robots via Cloudflare Turnstile — utilisez une des deux méthodes sûres :',
-    bmTitle: '1. Capture Onglet Cardmarket en 1 Clic (Prix 1:1 exacts)',
-    bmDesc: 'Glissez ce bouton dans vos favoris (ou copiez sur mobile). Sur une fiche Cardmarket ouverte, cliquez dessus pour importer MT/NM/EX/GD/LP/PL/PO ici.',
-    btnCopyBm: 'Copier Code',
-    ctTitle: '2. API CardTrader EU v2 (Jeton Gratuit)',
-    ctDesc: 'Un jeton CardTrader gratuit (200 req/10s) récupère les prix EUR en direct par état via notre proxy Cloudflare sans CAPTCHA.',
-    btnTestCt: 'Tester & Enreg.',
-    secExpansions: 'Extensions',
-    phExpSearch: 'Filtrer une extension...',
-    phCardSearch: 'Chercher carte ou set...',
-    phFavSearch: 'Filtrer les favoris...',
-    kpiSpread: 'Top Marge',
-    kpiFloor: 'Plancher Médian',
-    kpiSample: 'Résultats',
-    kpiMatchedLbl: 'cartes trouvées',
-    lblBuyShort: 'Achat',
-    lblSellShort: 'Vente',
-    sortProfit: 'Profit Est.',
+    varBest: 'Migliore',
+    lblLinkLang: 'Lingua link Cardmarket',
+    optAllLang: 'Tutte le lingue',
+    swOutliers: 'Filtra picchi anomali (≤2.5x)',
+    swLiquid: 'Richiedi Avg7 & Avg30',
+    swUnmapped: 'Set non mappati',
+    secRegion: 'Regione / Lingua Carta',
+    btnLiveSync: ' Live',
+    liveModalTitle: '⚡ Fonti Prezzi per Condizione',
+    liveModalSub: 'Cardmarket blocca i bot con Cloudflare Turnstile — usa una di queste opzioni:',
+    bmTitle: '1. Cattura Scheda Cardmarket 1-Click (Prezzi 1:1 reali)',
+    bmDesc: 'Trascina questo pulsante nei preferiti (o copia su telefono). Su una carta aperta su Cardmarket, cliccalo per inviare qui MT/NM/EX/GD/LP/PL/PO.',
+    btnCopyBm: 'Copia Codice',
+    ctTitle: '2. API CardTrader EU v2 (Token Gratuito)',
+    ctDesc: 'Un token CardTrader gratuito (200 req/10s) carica i prezzi EUR live per condizione tramite il nostro proxy Cloudflare senza CAPTCHA.',
+    btnTestCt: 'Salva & Testa',
+    secExpansions: 'Espansioni',
+    phExpSearch: 'Filtra espansione...',
+    phCardSearch: 'Cerca carta o set...',
+    phFavSearch: 'Filtra preferiti...',
+    kpiSpread: 'Top Margine',
+    kpiFloor: 'Minimo Mediano',
+    kpiSample: 'Risultati',
+    kpiMatchedLbl: 'carte trovate',
+    lblBuyShort: 'Compra',
+    lblSellShort: 'Vendi',
+    sortProfit: 'Profitto Est.',
     sortRoi: 'ROI %',
-    sortSpread: 'Écart Brut',
-    sortResale: 'Prix Revente',
-    sortBuy: 'Prix Min',
-    sortYear: 'Année',
-    sortName: 'Nom',
-    sortDesc: 'Décr.',
-    sortAsc: 'Crois.',
-    thCard: 'Carte',
-    thSet: 'Extension',
-    thYear: 'Année',
+    sortSpread: 'Scarto Lordo',
+    sortResale: 'Valore Rivendita',
+    sortBuy: 'Prezzo Min',
+    sortYear: 'Anno Uscita',
+    sortName: 'Nome Carta',
+    sortDesc: 'Decr.',
+    sortAsc: 'Cresc.',
+    thCard: 'Carta',
+    thSet: 'Espansione',
+    thYear: 'Anno',
     thLow: 'Min',
-    thResale: 'Revente',
-    thAvg: 'Moy 7 / 30',
-    thProfit: 'Profit Net',
-    thActions: 'Achat / Vente / Cardmarket',
-    thNotes: 'Notes',
-    thWatchAct: 'Actions',
-    favHeading: 'Cartes Favorites',
-    favSub: 'Touchez une carte pour voir sa photo, ses prix officiels et ses états en direct.',
-    favEmpty: 'Aucune carte en favori. Cliquez sur ★ sur une carte.',
-    watchHeading: 'Suivi Achats / Reventes',
-    watchSub: 'Cibles enregistrées localement sur cet appareil.',
-    watchEmpty: 'Aucune carte enregistrée.',
-    priceTitle: 'Prix Officiels Cardmarket',
-    condTitle: 'États & Prix Restauration',
-    condNote: "Le flux officiel Cardmarket fournit Min / Moy / Tendance globaux. Chaque ligne affiche une estimation (~%) et se recalcule en direct si vous saisissez un prix vérifié.",
-    openCond: 'Voir ↗',
-    buyBadge: 'ACHAT',
-    sellBadge: 'VENTE',
-    saveFlip: 'Ajouter au suivi',
-    notesPh: 'Notes état / défauts...',
-    noArt: 'Pas d\'image',
-    loadingArt: 'Chargement...',
-    detailsBtn: 'Détails',
-    hideBtn: 'Fermer',
+    thResale: 'Rivendita',
+    thAvg: 'Avg 7 / 30',
+    thProfit: 'Profitto Netto',
+    thActions: 'Compra / Vendi / Cardmarket',
+    thNotes: 'Note',
+    thWatchAct: 'Azioni',
+    favHeading: 'Carte Preferite',
+    favSub: 'Tocca una riga per espandere foto, prezzi ufficiali e condizioni live.',
+    favEmpty: 'Nessuna carta nei preferiti. Clicca ★ su una carta.',
+    watchHeading: 'Lista Osservati',
+    watchSub: 'Target Compra / Vendi salvati localmente su questo dispositivo.',
+    watchEmpty: 'Nessun target salvato.',
+    priceTitle: 'Prezzi Ufficiali Cardmarket',
+    condTitle: 'Condizioni & Prezzi Restauro',
+    condNote: 'Il feed ufficiale Cardmarket fornisce solo Min / Avg / Trend globali. Ogni grado mostra una stima (~%) e si ricalcola live se inserisci prezzi verificati.',
+    openCond: 'Live ↗',
+    buyBadge: 'COMPRA',
+    sellBadge: 'VENDI',
+    saveFlip: 'Salva in Osservati',
+    notesPh: 'Note stato / difetti...',
+    noArt: 'Nessuna Immagine',
+    loadingArt: 'Caricamento...',
+    detailsBtn: 'Dettagli',
+    hideBtn: 'Chiudi',
     colMetric: 'Indice',
     colNormal: 'Normale',
     colHolo: 'Holo / Rev',
-    mLow: 'Min (Moins cher)',
-    mAvg1: 'Moy 1j',
-    mAvg7: 'Moy 7j',
-    mAvg30: 'Moy 30j',
-    mTrend: 'Tendance',
-    mAvgAll: 'Moy. Globale',
-    mProfit: 'Profit Net Est.',
+    mLow: 'Min (Più basso)',
+    mAvg1: 'Avg 1g',
+    mAvg7: 'Avg 7g',
+    mAvg30: 'Avg 30g',
+    mTrend: 'Trend',
+    mAvgAll: 'Media Totale',
+    mProfit: 'Profitto Netto Est.',
     mRoi: 'ROI Est.',
   },
 };
@@ -397,7 +397,7 @@ async function fetchJsonWithRetry(url, { tries = 3, timeoutMs = 15000 } = {}) {
 function getCondInfo(elId, fallbackVal) {
   const val = $(elId)?.value || fallbackVal;
   const info = COND_MAP[val] || COND_MAP['4'];
-  const label = state.lang === 'fr' ? info.fr : info.en;
+  const label = state.lang === 'it' ? info.it : info.en;
   return { val, code: info.code, label };
 }
 
@@ -456,9 +456,9 @@ function applyTheme(theme) {
 }
 
 function applyLanguage(lang) {
-  state.lang = lang === 'fr' ? 'fr' : 'en';
+  state.lang = lang === 'it' ? 'it' : 'en';
   document.documentElement.lang = state.lang;
-  if ($('btnLangToggle')) $('btnLangToggle').textContent = state.lang.toUpperCase();
+  if ($('btnLangToggle')) $('btnLangToggle').textContent = state.lang === 'it' ? 'ITA' : 'ENG';
 
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const k = el.dataset.i18n;
@@ -478,7 +478,7 @@ function applyLanguage(lang) {
     if (!sel) continue;
     Array.from(sel.options).forEach((opt) => {
       const info = COND_MAP[opt.value];
-      if (info) opt.textContent = `${info.code} · ${state.lang === 'fr' ? info.fr : info.en}`;
+      if (info) opt.textContent = `${info.code} · ${state.lang === 'it' ? info.it : info.en}`;
     });
   }
 
@@ -662,28 +662,7 @@ async function bootData(bust = false) {
   }
 }
 
-function renderCatalogChips() {
-  const cats = (state.meta && state.meta.catalogs) || ['english'];
-  const wrap = $('catalogChips');
-  wrap.innerHTML = '';
-  for (const c of cats) {
-    const el = document.createElement('button');
-    el.type = 'button';
-    el.className = 'cat-chip' + (state.selectedCatalogs.has(c) ? ' on' : '');
-    el.textContent = c;
-    el.onclick = () => {
-      if (state.selectedCatalogs.has(c)) state.selectedCatalogs.delete(c);
-      else state.selectedCatalogs.add(c);
-      if ($('regionLang')) $('regionLang').value = 'custom';
-      document.querySelectorAll('#regionBtns .reg-btn').forEach((b) => b.classList.remove('on'));
-      renderCatalogChips();
-      renderExpansions();
-      saveFilters();
-      scheduleQuery(40);
-    };
-    wrap.appendChild(el);
-  }
-}
+function renderCatalogChips() {}
 
 function applyRegion(regKey, trigger = true) {
   const preset = REGION_PRESETS[regKey] || REGION_PRESETS.eng;
@@ -698,7 +677,6 @@ function applyRegion(regKey, trigger = true) {
     $('includeUnmapped').checked = preset.unmapped;
   }
   state.selectedExpIds.clear();
-  renderCatalogChips();
   renderExpansions();
   if (trigger) {
     saveFilters();
@@ -1244,7 +1222,7 @@ function buildExpandTr(card, scope) {
 
   const condRowsHtml = COND_ORDER.map((cid) => {
     const info = COND_MAP[cid];
-    const lbl = state.lang === 'fr' ? info.fr : info.en;
+    const lbl = state.lang === 'it' ? info.it : info.en;
     const isBuy = cid === buyInfo.val;
     const isSell = cid === sellInfo.val;
     const pct = Math.round((info.factor || 1) * 100);
@@ -1536,11 +1514,11 @@ function toggleFavorite(card) {
       state.expandedScope = null;
     }
     persistFavorites();
-    notify(state.lang === 'fr' ? 'Retiré des favoris' : 'Removed from Favorites', baseName, { type: 'info', duration: 2200, key: 'fav' });
+    notify(state.lang === 'it' ? 'Rimosso dai preferiti' : 'Removed from Favorites', baseName, { type: 'info', duration: 2200, key: 'fav' });
   } else {
     state.favorites = [card, ...state.favorites.filter((x) => x.id !== card.id)];
     persistFavorites();
-    notify(state.lang === 'fr' ? 'Ajouté aux favoris ★' : 'Added to Favorites ★', baseName, { type: 'ok', duration: 2400, key: 'fav' });
+    notify(state.lang === 'it' ? 'Aggiunto ai preferiti ★' : 'Added to Favorites ★', baseName, { type: 'ok', duration: 2400, key: 'fav' });
   }
   document.querySelectorAll(`.star-btn[data-star="${card.id}"]`).forEach((b) => {
     b.classList.remove('pop');
@@ -1747,20 +1725,20 @@ function restoreFilters() {
     }
     if (obj.buyCond) $('buyCond').value = obj.buyCond;
     if (obj.sellCond) $('sellCond').value = obj.sellCond;
-    if (obj.regionLang && REGION_PRESETS[obj.regionLang]) {
-      applyRegion(obj.regionLang, false);
-    } else if (obj.linkLang !== undefined) {
-      $('linkLang').value = String(obj.linkLang);
-    } else if (typeof obj.englishOnlyLinks === 'boolean') {
-      $('linkLang').value = obj.englishOnlyLinks ? '1' : '';
-    }
     if (typeof obj.excludeOutliers === 'boolean') $('excludeOutliers').checked = obj.excludeOutliers;
     if (typeof obj.onlyLiquid === 'boolean') $('onlyLiquid').checked = obj.onlyLiquid;
     if (typeof obj.includeUnmapped === 'boolean') $('includeUnmapped').checked = obj.includeUnmapped;
+    if (obj.regionLang && REGION_PRESETS[obj.regionLang]) {
+      applyRegion(obj.regionLang, false);
+    } else if (obj.linkLang !== undefined) {
+      const matched = Object.keys(REGION_PRESETS).find((k) => REGION_PRESETS[k].lang === String(obj.linkLang));
+      applyRegion(matched || 'eng', false);
+    } else {
+      applyRegion('eng', false);
+    }
     if (obj.sortBy) $('sortBy').value = obj.sortBy;
     if (obj.sortDir) $('sortDir').value = obj.sortDir;
     if (obj.pageLimit) $('pageLimit').value = obj.pageLimit;
-    if (Array.isArray(obj.catalogs)) state.selectedCatalogs = new Set(obj.catalogs);
     refreshAllSliders();
   } catch (e) {}
 }
@@ -1837,7 +1815,7 @@ function init() {
   applyLanguage(safeStorageGet(LANG_KEY) || 'en');
 
   $('btnThemeToggle').onclick = () => applyTheme(state.theme === 'dark' ? 'light' : 'dark');
-  $('btnLangToggle').onclick = () => applyLanguage(state.lang === 'en' ? 'fr' : 'en');
+  $('btnLangToggle').onclick = () => applyLanguage(state.lang === 'en' ? 'it' : 'en');
 
   bindSliderPair('yearMin', 'yearMinNum');
   bindSliderPair('yearMax', 'yearMaxNum');
@@ -1963,7 +1941,7 @@ function init() {
       state.expandedScope = null;
     }
     persistFavorites();
-    notify(state.lang === 'fr' ? 'Favoris vidés' : 'Favorites cleared', '', { type: 'info', duration: 2200, key: 'fav' });
+    notify(state.lang === 'it' ? 'Preferiti svuotati' : 'Favorites cleared', '', { type: 'info', duration: 2200, key: 'fav' });
   };
 
   loadVerifiedConds();
